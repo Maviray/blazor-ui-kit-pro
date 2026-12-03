@@ -20,7 +20,7 @@ public class DbSampleItemThreeModel : IGridCollectionModel<DbSampleItemThree, in
     public string? Name { get; set; }
 
     // Eager-loaded and projected via the navigation-include pipeline. Names match the entity's
-    // navigation properties (Scope, AuthArea) so the includes resolve and Mapster maps them.
+    // navigation properties (Scope, AuthArea) so the includes resolve and the members are copied.
     [GridNavProperty(3)]
     public ScopeModel? Scope { get; set; }
 
