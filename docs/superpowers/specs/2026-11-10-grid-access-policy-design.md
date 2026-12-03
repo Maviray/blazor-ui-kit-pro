@@ -91,6 +91,8 @@ formats. It defines:
 6. **Rows.**
    - Each entity is mapped to `TModel` with a Mapster map function compiled once per type (references preserved), then
      `ConstructFrom` runs.
+     2026-12-03: Mapster was replaced by Maviray.Mapper, which copies same-named members by convention and doesn't
+     preserve references: a model that leads back to the row throws `InvalidOperationException` naming the model.
    - Cells are formatted with property getters compiled once per model type, for the visible columns only.
    - Columns are immutable and cached per path map (and hidden set), so a page allocates only rows and cells.
    - Cells are value types aligned with the columns (`row.Cells[column.Index]`).

@@ -20,7 +20,6 @@ public class DbSampleItemTwoModel : IGridCollectionModel<DbSampleItemTwo, int>
     public string? Description { get; set; }
 
     public int DbSampleItemOneId { get; set; }
-    public virtual DbSampleItemOne? DbSampleItemOne { get; set; }
 
     public void ConstructFrom(DbSampleItemTwo dataItem)
     {

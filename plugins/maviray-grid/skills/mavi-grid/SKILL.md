@@ -141,6 +141,7 @@ Every parameter, method, option, attribute and type, with defaults: `references/
 | grid doesn't fill its card, or should shrink | `FillWidth` (default `true`), not a `block` / `inline-block` class: those resolve by stylesheet order |
 | next-page button has no arrow | free LineIcons 5.0 has no `lni-chevron-right`; load LineIcons Pro |
 | `[GridStretch] weight must be at least 1` / `ArgumentOutOfRangeException` on `StretchColumns` | use weights ≥ 1 |
+| `… can't be filled from …: its members lead back to an object already being mapped (a reference cycle)` | a model member typed as an entity (or a model) leads back to the row through a navigation: type it as a model with only the shown members, or remove it |
 
 ## Rules
 
@@ -149,6 +150,7 @@ Every parameter, method, option, attribute and type, with defaults: `references/
 | create `MaviGridParameters` and `GridFetchOptions` once (field / static) | build them, maps or theme dictionaries inside `FetchData` |
 | pass `FetchData`'s token to `BuildPageAsync` | drop it: superseded fetches then run to the end |
 | mark every column `[GridDataProperty]` | expect unmarked properties to show |
+| give a related model only the members the grid shows | type a model member as an entity: its whole graph is copied, and a back-reference to the row throws |
 | return `NotApplicable()` from a policy for grids it doesn't govern | return `Deny` by default: it blocks every grid |
 | check permission again where you handle a row action or act on `SelectedKeys` | trust that a shown action is allowed |
 | use an access policy for permissions | use a global filter for permissions |

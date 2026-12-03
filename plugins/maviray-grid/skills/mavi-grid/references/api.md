@@ -109,7 +109,7 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | Member | Description |
 |---|---|
 | `TKey Key { get; }` | Row identity for selection, actions and clicks. |
-| `void ConstructFrom(TDataItem item)` | Sets computed columns. Same-named members are copied before it runs (Mapster). |
+| `void ConstructFrom(TDataItem item)` | Sets computed columns. Same-named members, related models included, are copied before it runs. A model that leads back to the row (a reference cycle) throws `InvalidOperationException` naming the model. |
 | `IEnumerable<IMaviRowContextMenuItem<TKey>> GetContextActions()` | The row's actions; `[]` for none. |
 
 | Attribute | On | Effect |

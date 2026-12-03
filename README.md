@@ -224,6 +224,10 @@ sits at the right edge. `MaviGridParameters.StretchColumns` chooses the stretchi
 free width is what is left once every other column reaches 200px, so in a narrow grid a stretching column gets only the
 room its content needs.
 
+**Related models.** A `[GridNavProperty]` model is filled the way the grid model is: same-named members are copied.
+Give it only the members the grid shows. A member typed as an entity copies that entity's whole graph, and one that
+leads back to the row (a reference cycle) stops the page with an `InvalidOperationException` naming the model.
+
 **Sorting and filtering.** A column is sortable and filterable when it resolves to a data item path: either a member
 with the same name on the entity, or an entry in the `GridPropertyPathMap`. The factory accepts only these column keys;
 sorts and filters on anything else are ignored, so no request can sort or filter by a property the grid doesn't show.

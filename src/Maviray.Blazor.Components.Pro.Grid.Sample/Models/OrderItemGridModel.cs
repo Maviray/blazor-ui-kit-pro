@@ -14,7 +14,7 @@ namespace Maviray.Blazor.Components.Pro.Grid.Sample.Models;
 //   (d) genuinely computed from multiple properties - unresolvable, Sortable/Filterable stay false
 public class OrderItemGridModel : IGridCollectionModel<OrderItem, int>
 {
-    // (a) Direct 1:1 with OrderItem - Mapster auto-maps these; ConstructFrom doesn't touch them.
+    // (a) Direct 1:1 with OrderItem - same-named members are copied automatically; ConstructFrom doesn't touch them.
     [Display(Name = "Id")]
     [GridDataProperty(1)]
     public int Id { get; set; }

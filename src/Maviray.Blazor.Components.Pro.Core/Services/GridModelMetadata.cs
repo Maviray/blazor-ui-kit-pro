@@ -1,7 +1,7 @@
-using Mapster;
 using Maviray.Blazor.Components.Pro.Core.Attributes.Grid;
 using Maviray.Blazor.Components.Pro.Core.Enums.Grid;
 using Maviray.Blazor.Components.Pro.Core.Models.Grid;
+using Maviray.Mapper;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.ComponentModel.DataAnnotations;
@@ -192,10 +192,26 @@ internal sealed class GridModelMetadata<TDataItem, TModel>
 
     private static Func<TDataItem, TModel> BuildMapping()
     {
-        // Eager-loaded navigations can form reference cycles; preserving references maps each object once.
-        var config = TypeAdapterConfig.GlobalSettings.Clone();
-        config.Default.PreserveReference(true);
-        return config.GetMapFunction<TDataItem, TModel>();
+        // No profiles: same-named members are copied by convention, and nested models are mapped the same way.
+        var mapper = new MappingConfiguration().CreateMapper();
+
+        return item =>
+        {
+            try
+            {
+                return mapper.Map<TDataItem, TModel>(item);
+            }
+            catch (MappingRecursionException exception)
+            {
+                // The mapper's own advice (raise MaxDepth) isn't open to a grid model; say what to change instead.
+                throw new InvalidOperationException(
+                    $"{typeof(TModel).Name} can't be filled from {typeof(TDataItem).Name}: its members lead back to an object " +
+                    $"already being mapped (a reference cycle), or nest more than {exception.MaxDepth} levels deep. A model " +
+                    "member typed as an entity whose navigation points back to the row does this: type it as a model with " +
+                    "only the members the grid shows, or remove it.",
+                    exception);
+            }
+        };
     }
 }
 
