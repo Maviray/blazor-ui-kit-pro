@@ -384,7 +384,7 @@ reported as an error.
 |---|---|---|
 | `SortColumnKey`, `SortOrder` | none, `Ascending` | initial sort |
 | `PageSize`, `PageSizeOptions` | `10`, `[10, 25, 50, 100]` | initial page size and the choices offered |
-| `EnableFilters` | `false` | filter row; strings match by substring, numbers/dates/ids by equality, bools and enums by their text |
+| `EnableFilters` | `false` | filter row; strings match by substring, numbers/dates/ids by equality (a date with no time of day matches that whole day, in UTC for `DateTimeOffset`), bools and enums by their text |
 | `FilterDebounceMilliseconds` | `400` | pause after typing before the grid fetches |
 | `DisplaySelectColumn` | `false` | row checkboxes |
 | `TableRowContextMenuDisplayStyle` | `DropDown` | row actions as icons or a drop-down |

@@ -114,7 +114,7 @@ internal static class DocReference
         new("PageSize", "int", "10", "Rows per page."),
         new("SortColumnKey", "string?", "null", "The column to sort by, or null for the default order."),
         new("SortOrder", "SortOrder", "Ascending", "The sort direction."),
-        new("Filters", "IReadOnlyList<MaviGridColumnFilter>", "[]", "Column filters, AND-combined: ColumnKey, Criteria, Value (invariant culture)."),
+        new("Filters", "IReadOnlyList<MaviGridColumnFilter>", "[]", "Column filters, AND-combined: ColumnKey, Criteria, Value (invariant culture). Equals with a date that has no time of day, on a date-time column, means that whole day (in UTC for DateTimeOffset)."),
         new("KnownTotalRows", "int?", "null", "Hint: the current page's total, when only the page, size or sort changed. Use it instead of counting again."),
         new("Cursor", "MaviGridCursor?", "null", "Hint: the position after (Next) or before (Previous) the current page, to seek instead of skipping rows.")
     ];

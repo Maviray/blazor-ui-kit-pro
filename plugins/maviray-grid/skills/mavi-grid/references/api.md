@@ -133,7 +133,7 @@ item path: a same-named entity member, or a path map entry.
 | `PageNumber` | `int` | One-based target page; clamp to the available pages. |
 | `PageSize` | `int` | Rows per page. |
 | `SortColumnKey`, `SortOrder` | `string?`, `SortOrder` | Sort, or `null` for the default order. |
-| `Filters` | `IReadOnlyList<MaviGridColumnFilter>` | `(ColumnKey, Criteria, Value)`, AND-ed; values in the invariant culture. Strings arrive as `Contains`, others as `Equals`, booleans as `IsTrue`/`IsFalse`. |
+| `Filters` | `IReadOnlyList<MaviGridColumnFilter>` | `(ColumnKey, Criteria, Value)`, AND-ed; values in the invariant culture. Strings arrive as `Contains`, others as `Equals`, booleans as `IsTrue`/`IsFalse`. A date with no time of day, on a date or date-time column, matches that whole day (in UTC for `DateTimeOffset`). |
 | `KnownTotalRows` | `int?` | Hint: current total when only page, size or sort changed; use it instead of counting. |
 | `Cursor` | `MaviGridCursor?` | Hint: `(Value, Direction Next/Previous)` to seek instead of skipping rows. |
 
