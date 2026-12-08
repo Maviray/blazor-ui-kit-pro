@@ -33,7 +33,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Maviray.Blazor.Components.Core" Version="0.2.10" />
+		<PackageReference Include="Maviray.Blazor.Components.Core" Version="0.3.1" />
 		<PackageReference Include="Maviray.Mapper" Version="0.4.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.15" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />

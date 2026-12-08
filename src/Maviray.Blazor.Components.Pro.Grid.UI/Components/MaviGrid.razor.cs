@@ -467,8 +467,9 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     }
 
     /// <summary>
-    /// Reads typed filter text for the column's type: strings match by substring, numbers, dates and ids by equality,
-    /// booleans and enums by their display text. Returns <see langword="null"/> for text the column can't use.
+    /// Reads typed filter text for the column's type: strings match by substring, numbers, dates and ids by equality
+    /// (the factory reads a date with no time of day as that whole day), booleans and enums by their display text.
+    /// Returns <see langword="null"/> for text the column can't use.
     /// </summary>
     private static MaviGridColumnFilter? TryResolveFilter(MaviGridColumn column, string text)
     {

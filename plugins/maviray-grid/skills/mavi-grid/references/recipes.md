@@ -42,8 +42,10 @@ source · The grid model
 ```
 
 - Only columns with a data item path can be sorted and filtered (see The grid model); others show no button or box.
-- Filters: text contains; numbers, dates, ids equal; booleans and enums match their display text. A value the column
-  can't hold (`abc`, `99999999999` for an `int`) matches no rows. Values reach SQL as parameters.
+- Filters: text contains; numbers, dates, ids equal; booleans and enums match their display text. A date with no time
+  of day, on a date or date-time column, matches that whole day (in UTC for `DateTimeOffset`): `07 Dec 2026` or
+  `2026-12-07` finds every row of 7 December. A value the column can't hold (`abc`, `99999999999` for an `int`) matches
+  no rows. Values reach SQL as parameters.
 
 ## Row actions
 

@@ -10,6 +10,7 @@
     <ul class="@DocStyles.Body list-disc pl-6 mt-4 space-y-1">
         <li>A column can be sorted and filtered when it has a data item path: a member of the entity with the same name, or a <code>GridPropertyPathMap</code> entry (section 10). Other columns show no sort button and no filter box, and the factory ignores their keys.</li>
         <li>Filters by column type: text contains what was typed; numbers, dates, ids and characters must be equal; booleans and enums match their display text.</li>
+        <li>A date with no time of day, on a date or date-time column, matches that whole day (in UTC for <code>DateTimeOffset</code>): <code>07 Dec 2026</code> or <code>2026-12-07</code> finds every row of 7 December. A date with a time of day matches that moment only.</li>
         <li>A value the column can't hold (letters in a number column, 99999999999 in an <code>int</code>) matches no rows.</li>
         <li>Filter values reach the database as query parameters, never as SQL text.</li>
     </ul>
