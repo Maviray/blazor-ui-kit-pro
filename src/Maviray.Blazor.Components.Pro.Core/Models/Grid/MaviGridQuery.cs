@@ -45,4 +45,9 @@ public sealed record MaviGridQuery
 }
 
 /// <summary>A filter on one column. <see cref="Value"/> is read in the invariant culture for the column's type.</summary>
+/// <remarks>
+/// <see cref="MaviGridFilterCriteria.Equals"/> with a date that has no time of day, on a <see cref="DateTime"/> or
+/// <see cref="DateTimeOffset"/> column, matches that whole day (in UTC for <see cref="DateTimeOffset"/>). The grid's
+/// filter box sends a typed date that way; fetch code that filters its own data should treat it the same.
+/// </remarks>
 public sealed record MaviGridColumnFilter(string ColumnKey, MaviGridFilterCriteria Criteria, string Value);
