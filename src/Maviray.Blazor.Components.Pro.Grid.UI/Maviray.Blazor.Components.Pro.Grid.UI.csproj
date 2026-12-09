@@ -45,7 +45,7 @@
 
 
 	<ItemGroup>
-	  <PackageReference Include="Maviray.Blazor.Components.Material" Version="0.3.1" />
+	  <PackageReference Include="Maviray.Blazor.Components.Material" Version="0.3.2" />
 	</ItemGroup>
 
 
