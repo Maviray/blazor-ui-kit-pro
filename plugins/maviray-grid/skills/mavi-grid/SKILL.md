@@ -5,7 +5,7 @@ description: >-
   .NET/Blazor app that consumes the Maviray grid packages (MaviGrid<TKey>,
   IGridDataFactory, Maviray.Blazor.Components.Pro.Grid.*): server-side paging,
   sorting and filtering over large tables, grid columns from a model class, row
-  and header menus, selection, row or column access control on grids, grid audit
+  and grid menus, selection, row or column access control on grids, grid audit
   logging, slow or double-fetching grids, feeding a grid from your own service or
   DTOs, or errors such as an unresolved IGridDataFactory or IGridDataSource.
   Applies even when the request just says "add a table" or "show these records
@@ -41,7 +41,8 @@ The library's source isn't in a consuming app: use this skill, its reference fil
 | `AddMaviComponents()` | Program.cs | options every Mavi component injects |
 | `AddDbContextFactory<TDbContext>()` | Program.cs | a short-lived context per query; grids fetch concurrently |
 | `AddMaviGrid().AddEntityFrameworkDataSource<TDbContext>()` | Program.cs | registers `IGridDataFactory<TDataItem, TModel, TKey>` and how rows are read |
-| grid + Material CSS, LineIcons, `maviJsInterop.js` | App.razor `<head>` | styles, theme, icons, menus closing on outside click |
+| grid + Material CSS, `maviJsInterop.js` | App.razor `<head>` | styles, theme, the grid's icons, menus closing on outside click |
+| an icon stylesheet, such as LineIcons | App.razor `<head>` | only for row action icons, which are CSS classes the app chooses |
 | interactive render mode | App.razor or page | clicks and typing work only when interactive |
 
 ```csharp
@@ -60,13 +61,10 @@ builder.Services.AddMaviGrid()            // options: RequireExplicitAllow, MaxP
 <!-- App.razor <head> -->
 <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Pro.Grid.UI/css/maviray.grid.min.css" />
 <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Material/css/maviray.material.min.css" />
-<link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />
+<link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />   <!-- only if row actions use lni icons -->
 <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
 <!-- and <Routes @rendermode="InteractiveServer" /> (or WebAssembly / Auto) -->
 ```
-
-The pager's next-page icon (`lni-chevron-right`) is in LineIcons Pro only: with the free 5.0 stylesheet the button
-has no arrow. Load the app's LineIcons Pro stylesheet if it has one.
 
 `_Imports.razor`: `Maviray.Blazor.Components.Pro.Grid.UI.Components` (MaviGrid, MaviGridParameters),
 `…Pro.Core.Models.Grid` (MaviGridQuery, MaviGridCollection, GridFetchOptions), `…Pro.Core.Interfaces.Grid`
@@ -104,10 +102,10 @@ public class OrderGridModel : IGridCollectionModel<Order, int>      // entity, r
 |---|---|---|
 | initial sort, page size, filter row | `MaviGridParameters` | Sorting, paging, filtering |
 | Edit / Delete per row | `GetContextActions()` + `OnRowContextMenuClick` | Row actions |
-| Export / Add / Refresh for the grid | `ConstructMainContextMenu` + `OnMainContextMenuButtonClick` | Header menu |
-| open an item from a cell | `Navigational` column + `OnCellClick` | Cell clicks |
-| checkboxes, hide columns, reload | `DisplaySelectColumn`, `@ref` + `SelectedKeys`, `SetColumnVisible`, `RefreshAsync` | Selection |
-| striped, condensed, translated texts | `MaviGridParameters` | Look and texts |
+| Export / Add / Refresh for the grid | `ConstructMainContextMenu` + `OnMainContextMenuButtonClick` | Grid menu |
+| open an item from a cell | `CellHref` (a link), or `Navigational` column + `OnCellClick` | Cell clicks |
+| checkboxes, hide columns, remember hidden columns, reload | `DisplaySelectColumn`, `@ref` + `SelectedKeys`, `SetColumnVisible`, `InitialHiddenColumnKeys` + `OnHiddenColumnKeysChanged`, `RefreshAsync` | Selection |
+| striped, condensed, translated texts, sticky header | `MaviGridParameters` | Look and texts |
 | coloured badges, date / bool / enum text | attributes + `GridFetchOptions.CellThemes` | Badges and formatting |
 | columns from related entities, sortable computed columns | `Include`, `GridPropertyPathMap`, `[GridNavProperty]` | Related data |
 | only some rows (this grid / every grid) | `GridFetchOptions.Filter` / `IGridGlobalFilterProvider` | Narrowing rows |
@@ -129,7 +127,8 @@ Every parameter, method, option, attribute and type, with defaults: `references/
 | `A second operation was started on this context` | use `AddDbContextFactory`, not only `AddDbContext` |
 | `The type arguments … TKey … cannot be inferred` | set `TKey="int"` (or your key type) on `<MaviGrid>` |
 | clicks, sorting, typing do nothing | the page isn't in an interactive render mode |
-| unstyled grid, missing icons, menus never close | the stylesheets, LineIcons or `maviJsInterop.js` are missing |
+| unstyled grid, menus never close | the stylesheets or `maviJsInterop.js` are missing |
+| row action icons are blank | the app's icon stylesheet (for `lni lni-…` classes, LineIcons) is missing |
 | a column has no sort button or filter box | it has no data item path: name it like the entity member, or map it (`GridPropertyPathMap`) |
 | related values empty in `ConstructFrom` | load them: `Include` or `[GridNavProperty]`; with a `Projection`, `.Load(x => x.Member)` |
 | every view queried (and audited) twice | set `PrerenderedPageKey` (or `FetchWhilePrerendering = false`) |
@@ -139,7 +138,7 @@ Every parameter, method, option, attribute and type, with defaults: `references/
 | columns bunched at the left of a wide card, spare width in the ⋯ column | mark the column that should take it `[GridStretch]` (or set `StretchColumns`); it grows once the other columns reach 200px |
 | `[GridStretch]` / `StretchColumns` seem to do nothing | the grid is too narrow: other columns get up to 200px first; or a `StretchColumns` key isn't a column key (ignored silently) |
 | grid doesn't fill its card, or should shrink | `FillWidth` (default `true`), not a `block` / `inline-block` class: those resolve by stylesheet order |
-| next-page button has no arrow | free LineIcons 5.0 has no `lni-chevron-right`; load LineIcons Pro |
+| a number filter turns red and the rows don't change | the text isn't a number: filters the column can't read are marked and not applied |
 | `[GridStretch] weight must be at least 1` / `ArgumentOutOfRangeException` on `StretchColumns` | use weights ≥ 1 |
 | `… can't be filled from …: its members lead back to an object already being mapped (a reference cycle)` | a model member typed as an entity (or a model) leads back to the row through a navigation: type it as a model with only the shown members, or remove it |
 

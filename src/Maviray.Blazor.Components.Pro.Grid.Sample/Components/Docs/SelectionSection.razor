@@ -19,8 +19,9 @@
 
     <ul class="@DocStyles.Body list-disc pl-6 mt-4 space-y-1">
         <li>Selection and hidden columns are kept across pages, sorts and filters.</li>
-        <li>Users can also hide columns themselves with the sliders button in the pager.</li>
-        <li><code>RefreshAsync()</code> counts the rows again and rebuilds the header menu: call it after you change data.</li>
+        <li>The header checkbox selects or clears every row of the page; the toolbar counts the selection and can clear it.</li>
+        <li>Users can also hide columns themselves with the Columns button in the toolbar. Hiding a column clears its filter, and its sort if the rows were sorted by it. To keep a user's choice, save it in <code>OnHiddenColumnKeysChanged</code> and pass it back in <code>InitialHiddenColumnKeys</code>.</li>
+        <li><code>RefreshAsync()</code> counts the rows again and rebuilds the grid menu: call it after you change data.</li>
     </ul>
 </DocSection>
 

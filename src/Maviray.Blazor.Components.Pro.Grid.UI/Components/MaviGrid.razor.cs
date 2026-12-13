@@ -1,8 +1,8 @@
-using Maviray.Blazor.Components.Core.Constants;
 using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Core.EventArgs;
 using Maviray.Blazor.Components.Core.Extensions;
 using Maviray.Blazor.Components.Material.Components.Feedback;
+using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Pro.Core.Enums.Grid;
 using Maviray.Blazor.Components.Pro.Core.Interfaces;
 using Maviray.Blazor.Components.Pro.Core.Interfaces.Grid;
@@ -21,18 +21,24 @@ namespace Maviray.Blazor.Components.Pro.Grid.UI.Components;
 /// </summary>
 /// <remarks>
 /// Rendering is explicit: events don't re-render the whole grid unless they change what it shows (typing in a filter
-/// doesn't), and rows re-render only when their data, selection, menu or the layout changes.
+/// doesn't), and rows re-render only when their data, selection or the layout changes.
 /// </remarks>
 public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey : IEquatable<TKey>
 {
+    // The dialog stays open on Apply, so that Apply with no column checked can say why nothing happened.
     private static readonly MaviDialogBaseParameters ColumnsDialogParameters = new()
     {
-        ConfirmButtonTitle = "Set",
-        Title = "Set column visibility",
+        Title = MaviGridText.Columns,
+        ConfirmButtonTitle = MaviGridText.Apply,
+        CloseOnUserAction = false,
         Width = "w-96"
     };
 
+    // What each filter box shows (what the user typed or chose), and the filters the grid applies. They differ while a
+    // box holds text its column can't read: the rows stay those of the filter applied last.
+    private readonly Dictionary<string, string> _filterInput = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _filterText = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ElementReference> _filterRefs = new(StringComparer.Ordinal);
     private readonly HashSet<string> _hiddenColumns = new(StringComparer.Ordinal);
     private readonly HashSet<TKey> _selectedKeys = [];
 
@@ -52,24 +58,28 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     private bool _prerenderSkipped;
     private CancellationTokenSource? _fetchCts;
     private CancellationTokenSource? _filterCts;
+    private string? _focusFilterKey;
+
+    // The loading indicator shows once a busy period has lasted LoadingIndicatorDelayMilliseconds. A period ends when
+    // the last of its fetches completes; its number changes then, so its pending timer does nothing.
+    private bool _showLoading;
+    private bool _loadingTimerPending;
+    private int _busyPeriod;
 
     private IReadOnlyList<IMaviContextMenuItem> _mainMenu = [];
+    private IReadOnlyList<MenuPopupItem> _mainMenuItems = [];
     private bool _mainMenuStale;
-    private bool _mainMenuOpen;
-    private string _mainMenuStyle = string.Empty;
-    private int _openRowMenu = -1;
-    private string _rowMenuStyle = string.Empty;
 
     private MaviDialog? _columnsDialog;
     private ColumnChoice[]? _columnChoices;
     private bool _displayColumnsDialog;
+    private bool _columnsDialogError;
 
     private MaviGridLayout _layout = MaviGridLayout.Empty;
     private bool _layoutDirty = true;
     private int _layoutVersion;
-    private (bool, bool, bool, bool, TableRowContextMenuDisplayStyle, int, IReadOnlyDictionary<string, int>?) _appliedSettings;
+    private (bool, bool, bool, bool, TableRowContextMenuDisplayStyle, int, IReadOnlyDictionary<string, int>?, string?) _appliedSettings;
 
-    private DotNetObjectReference<MaviGrid<TKey>>? _dotNetRef;
     private bool _disposed;
 
     /// <summary>Loads one page. Pass the token on to the data factory so superseded fetches stop early.</summary>
@@ -79,7 +89,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     [Parameter]
     public MaviGridParameters Parameters { get; set; } = new();
 
-    /// <summary>Builds the grid's header menu; called when the grid starts and on <see cref="RefreshAsync"/>.</summary>
+    /// <summary>Builds the grid's menu; called when the grid starts and on <see cref="RefreshAsync"/>.</summary>
     [Parameter]
     public Func<Task<IEnumerable<IMaviContextMenuItem>>>? ConstructMainContextMenu { get; set; }
 
@@ -89,8 +99,25 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     [Parameter]
     public EventCallback<IMaviRowContextMenuItem<TKey>> OnRowContextMenuClick { get; set; }
 
+    /// <summary>Raised when the user activates a cell. With a handler, each cell's content is a button.</summary>
     [Parameter]
     public EventCallback<CellClickParameters<TKey>> OnCellClick { get; set; }
+
+    /// <summary>
+    /// The address a cell links to, from the row key and the column key, or <see langword="null"/> for none. A cell
+    /// with an address is a link: it navigates by itself, opens in a new tab with Ctrl or a middle click, and doesn't
+    /// raise <see cref="OnCellClick"/>.
+    /// </summary>
+    [Parameter]
+    public Func<TKey, string, string?>? CellHref { get; set; }
+
+    /// <summary>Keys of the columns hidden when the grid starts, for example a choice the app saved. Read once.</summary>
+    [Parameter]
+    public IReadOnlyCollection<string>? InitialHiddenColumnKeys { get; set; }
+
+    /// <summary>Raised with the hidden column keys after the user, or <see cref="SetColumnVisible"/>, changes them.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyCollection<string>> OnHiddenColumnKeysChanged { get; set; }
 
     /// <summary>Raised when a fetch fails (not when the grid cancels a fetch it no longer needs).</summary>
     [Parameter]
@@ -123,9 +150,6 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     public string? PrerenderedPageKey { get; set; }
 
     [Inject]
-    private IJSRuntime JsRuntime { get; set; } = default!;
-
-    [Inject]
     private IServiceProvider ServiceProvider { get; set; } = default!;
 
     /// <summary>Keys of the selected rows, kept across pages.</summary>
@@ -143,6 +167,8 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
     private string MainMenuId => $"{Id}-menu";
 
+    private string TableName => string.IsNullOrWhiteSpace(Title) ? MaviGridText.DefaultTableName : Title;
+
     private MaviGridLayout Layout
     {
         get
@@ -158,7 +184,15 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         }
     }
 
-    /// <summary>Fetches the current page again, counting the rows afresh, and rebuilds the header menu.</summary>
+    // The rows match the filters that were applied, as opposed to rows of an unfiltered grid.
+    private bool PageIsFiltered => _pageQuery?.Filters.Count > 0;
+
+    private int SelectedOnPage => _page?.Rows.Count(r => _selectedKeys.Contains(r.Key)) ?? 0;
+
+    // A property, not an expression: the select-all checkbox binds to it, and an input names its field from the binding.
+    private bool AllOnPageSelected => _page is { Rows.Count: > 0 } && SelectedOnPage == _page.Rows.Count;
+
+    /// <summary>Fetches the current page again, counting the rows afresh, and rebuilds the grid menu.</summary>
     public Task RefreshAsync() => FetchAsync(rebuildMainMenu: true, recount: true);
 
     public void ClearSelection()
@@ -167,12 +201,17 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         StateHasChanged();
     }
 
+    /// <summary>
+    /// Shows or hides a column. Hiding a column clears its filter and, when the rows were sorted by it, returns to the
+    /// default order; either fetches page 1 again.
+    /// </summary>
     public void SetColumnVisible(string columnKey, bool visible)
     {
-        if (visible ? _hiddenColumns.Remove(columnKey) : _hiddenColumns.Add(columnKey))
+        var hidden = new HashSet<string>(_hiddenColumns, StringComparer.Ordinal);
+
+        if (visible ? hidden.Remove(columnKey) : hidden.Add(columnKey))
         {
-            _layoutDirty = true;
-            StateHasChanged();
+            _ = ObserveAsync(ChangeHiddenColumnsAsync(hidden));
         }
     }
 
@@ -187,6 +226,12 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         _sortColumnKey = Parameters.SortColumnKey;
         _sortOrder = Parameters.SortOrder;
         _pageSize = Parameters.PageSize;
+
+        if (InitialHiddenColumnKeys is not null)
+        {
+            _hiddenColumns.UnionWith(InitialHiddenColumnKeys);
+        }
+
         ApplySettings();
     }
 
@@ -254,17 +299,29 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && RendererInfo.IsInteractive)
-        {
-            _dotNetRef = DotNetObjectReference.Create(this);
-            await JsRuntime.InvokeVoidAsync(JsInteropConstants.REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id, _dotNetRef, nameof(HandleOutsideClick));
-        }
-
         // The dialog is mounted by the render that just finished; show it now that its reference is set.
         if (_displayColumnsDialog && _columnsDialog is not null)
         {
             _displayColumnsDialog = false;
             await _columnsDialog.Display();
+        }
+
+        // A filter's clear button is gone once its filter is; focus goes back to the box instead of the page.
+        if (_focusFilterKey is { } key)
+        {
+            _focusFilterKey = null;
+
+            if (_filterRefs.TryGetValue(key, out var box))
+            {
+                try
+                {
+                    await box.FocusAsync();
+                }
+                catch (JSException ex)
+                {
+                    Logger?.LogDebug(ex, "The filter box could not take focus.");
+                }
+            }
         }
     }
 
@@ -272,7 +329,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     {
         // StretchColumns compares by reference: a new dictionary rebuilds the layout, one changed in place doesn't.
         var settings = (Parameters.Condensed, Parameters.Striped, Parameters.DisplaySelectColumn, Parameters.EnableFilters,
-            Parameters.TableRowContextMenuDisplayStyle, Parameters.MaxCellCharsToDisplay, Parameters.StretchColumns);
+            Parameters.TableRowContextMenuDisplayStyle, Parameters.MaxCellCharsToDisplay, Parameters.StretchColumns, Parameters.MaxHeight);
 
         if (settings != _appliedSettings)
         {
@@ -288,7 +345,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         }
     }
 
-    /// <param name="rebuildMainMenu">Rebuild the header menu once a fetch completes.</param>
+    /// <param name="rebuildMainMenu">Rebuild the grid menu once a fetch completes.</param>
     /// <param name="recount">Send no known total, so the fetch code counts the rows again.</param>
     private async Task FetchAsync(bool rebuildMainMenu = false, bool recount = false)
     {
@@ -308,6 +365,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
         var query = BuildQuery(recount);
         _busy = true;
+        ScheduleLoadingIndicator();
 
         if (HasRendered)
         {
@@ -353,7 +411,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
             if (ReferenceEquals(_fetchCts, cts))
             {
                 _fetchCts = null;
-                _busy = false;
+                EndBusyPeriod();
 
                 if (!_disposed)
                 {
@@ -367,6 +425,63 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         await RebuildMainMenuIfStaleAsync();
     }
 
+    private void ScheduleLoadingIndicator()
+    {
+        if (_showLoading || _loadingTimerPending)
+        {
+            return;
+        }
+
+        var delay = Parameters.LoadingIndicatorDelayMilliseconds;
+
+        if (delay <= 0)
+        {
+            _showLoading = true;
+            return;
+        }
+
+        // While prerendering the page is sent once the fetch completes, so there is no indicator to show.
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        _loadingTimerPending = true;
+        _ = ShowLoadingAfterDelayAsync(_busyPeriod, delay);
+    }
+
+    private async Task ShowLoadingAfterDelayAsync(int busyPeriod, int delay)
+    {
+        try
+        {
+            await Task.Delay(delay);
+            await InvokeAsync(() =>
+            {
+                // A busy period that ended has a new number, and the next one schedules its own timer.
+                if (busyPeriod != _busyPeriod || _disposed)
+                {
+                    return;
+                }
+
+                _loadingTimerPending = false;
+                _showLoading = true;
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
+
+    private void EndBusyPeriod()
+    {
+        _busy = false;
+        _showLoading = false;
+        _loadingTimerPending = false;
+        _busyPeriod++;
+    }
+
     // The menu is the app's own callback: its failures are the app's, not a fetch error.
     private async Task RebuildMainMenuIfStaleAsync()
     {
@@ -374,6 +489,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         {
             _mainMenuStale = false;
             _mainMenu = [.. await ConstructMainContextMenu()];
+            _mainMenuItems = [.. _mainMenu.Select(item => new MenuPopupItem(item.Title ?? item.Key ?? string.Empty) { Disabled = item.Disabled == true })];
             StateHasChanged();
         }
     }
@@ -396,7 +512,6 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
             _filterColumns = page.Columns;
         }
         _fetchError = null;
-        _openRowMenu = -1;
 
         // Adopt what the server applied (a clamped page number, a page size capped by MaxPageSize).
         if (!page.AccessDenied)
@@ -467,9 +582,10 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     }
 
     /// <summary>
-    /// Reads typed filter text for the column's type: strings match by substring, numbers, dates and ids by equality
-    /// (the factory reads a date with no time of day as that whole day), booleans and enums by their display text.
-    /// Returns <see langword="null"/> for text the column can't use.
+    /// Reads a filter for the column's type: strings match by substring, numbers, dates and ids by equality (the
+    /// factory reads a date with no time of day as that whole day). Booleans and enums come from a select, as
+    /// <see cref="bool.TrueString"/>, <see cref="bool.FalseString"/> or an option's name. Returns
+    /// <see langword="null"/> for text the column can't read.
     /// </summary>
     private static MaviGridColumnFilter? TryResolveFilter(MaviGridColumn column, string text)
     {
@@ -487,15 +603,15 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
             MaviGridPropertyType.DateTime => DateTime.TryParse(value, invariant, DateTimeStyles.None, out _) ? Equal(value) : null,
             MaviGridPropertyType.TimeSpan => TimeSpan.TryParse(value, invariant, out _) ? Equal(value) : null,
             MaviGridPropertyType.Guid => Guid.TryParse(value, out _) ? Equal(value) : null,
-            MaviGridPropertyType.Bool => Matches(column.TrueText, value) ? new MaviGridColumnFilter(column.Key, MaviGridFilterCriteria.IsTrue, bool.TrueString)
-                : Matches(column.FalseText, value) ? new MaviGridColumnFilter(column.Key, MaviGridFilterCriteria.IsFalse, bool.FalseString)
+            MaviGridPropertyType.Bool => bool.TryParse(value, out var flag)
+                ? new MaviGridColumnFilter(column.Key, flag ? MaviGridFilterCriteria.IsTrue : MaviGridFilterCriteria.IsFalse, flag ? bool.TrueString : bool.FalseString)
                 : null,
-            MaviGridPropertyType.Enum => column.EnumOptions.FirstOrDefault(o => Matches(o.Text, value)) is { Name: not null } option ? Equal(option.Name) : null,
+            MaviGridPropertyType.Enum => column.EnumOptions.Any(o => string.Equals(o.Name, value, StringComparison.Ordinal)) ? Equal(value) : null,
             _ => Equal(value)
         };
-
-        static bool Matches(string label, string typed) => label.Contains(typed, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsChoiceFilter(MaviGridColumn column) => column.PropertyType is MaviGridPropertyType.Bool or MaviGridPropertyType.Enum;
 
     private async Task SortAsync(MaviGridColumn column)
     {
@@ -504,9 +620,18 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
             return;
         }
 
+        // Ascending, descending, then the data source's own order.
         if (string.Equals(_sortColumnKey, column.Key, StringComparison.Ordinal))
         {
-            _sortOrder = _sortOrder == SortOrder.Ascending ? SortOrder.Descending : SortOrder.Ascending;
+            if (_sortOrder == SortOrder.Ascending)
+            {
+                _sortOrder = SortOrder.Descending;
+            }
+            else
+            {
+                _sortColumnKey = null;
+                _sortOrder = SortOrder.Ascending;
+            }
         }
         else
         {
@@ -518,9 +643,9 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         await FetchAsync();
     }
 
-    private Task PreviousPageAsync() => GoToPageAsync(_pageNumber - 1);
-
-    private Task NextPageAsync() => GoToPageAsync(_pageNumber + 1);
+    /// <summary>The sort a header shows: the one the page was sorted by, or the one asked for when there is no page.</summary>
+    private (string? Key, SortOrder Order) ShownSort() =>
+        _page is null ? (_sortColumnKey, _sortOrder) : (_page.SortColumnKey, _page.SortOrder);
 
     private Task GoToPageAsync(int pageNumber)
     {
@@ -557,25 +682,79 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     private IEnumerable<int> PageSizeChoices() =>
         Parameters.PageSizeOptions.Contains(_pageSize) ? Parameters.PageSizeOptions : Parameters.PageSizeOptions.Append(_pageSize).Order();
 
-    private string FilterText(string columnKey) => _filterText.GetValueOrDefault(columnKey, string.Empty);
+    private string FilterInput(string columnKey) => _filterInput.GetValueOrDefault(columnKey, string.Empty);
 
-    private void OnFilterInput(string columnKey, ChangeEventArgs e)
+    /// <summary>Whether the column's filter box holds text the column can't read.</summary>
+    private bool FilterIsInvalid(MaviGridColumn column) =>
+        _filterInput.TryGetValue(column.Key, out var text) && TryResolveFilter(column, text) is null;
+
+    private string FilterHintId(MaviGridColumn column) => $"{Id}-filter-{column.Key}-hint";
+
+    // What a keystroke can change on screen: the box's clear button, its error state and the toolbar's "Clear filters".
+    private (bool, bool, bool) FilterView(MaviGridColumn column) =>
+        (_filterInput.ContainsKey(column.Key), FilterIsInvalid(column), _filterInput.Count > 0);
+
+    /// <summary>
+    /// A keystroke in a filter box. Text the column can read becomes its filter after the pause; text it can't read
+    /// is only shown, marked as invalid, and the filter applied last stays.
+    /// </summary>
+    private void OnFilterInput(MaviGridColumn column, string? text)
     {
-        var text = e.Value?.ToString();
+        var before = FilterView(column);
+        var apply = SetFilter(column, text);
+
+        if (apply)
+        {
+            _filterCts?.Cancel();
+            _filterCts?.Dispose();
+            _filterCts = new CancellationTokenSource();
+            _ = ApplyFiltersAfterPauseAsync(_filterCts.Token);
+        }
+
+        if (FilterView(column) != before)
+        {
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>A choice in a bool or enum filter, applied at once. "All" clears the filter.</summary>
+    private Task OnFilterSelectedAsync(MaviGridColumn column, string? value)
+    {
+        if (!SetFilter(column, value))
+        {
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
+        return ApplyFiltersNowAsync();
+    }
+
+    private Task ClearFilterAsync(MaviGridColumn column)
+    {
+        _focusFilterKey = column.Key;
+        return OnFilterSelectedAsync(column, null);
+    }
+
+    /// <summary>Stores what the box shows, and the filter when the column can read it. Returns whether the applied filters changed.</summary>
+    private bool SetFilter(MaviGridColumn column, string? text)
+    {
+        var key = column.Key;
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            _filterText.Remove(columnKey);
-        }
-        else
-        {
-            _filterText[columnKey] = text;
+            _filterInput.Remove(key);
+            return _filterText.Remove(key);
         }
 
-        _filterCts?.Cancel();
-        _filterCts?.Dispose();
-        _filterCts = new CancellationTokenSource();
-        _ = ApplyFiltersAfterPauseAsync(_filterCts.Token);
+        _filterInput[key] = text;
+
+        if (TryResolveFilter(column, text) is null || (_filterText.TryGetValue(key, out var applied) && applied == text))
+        {
+            return false;
+        }
+
+        _filterText[key] = text;
+        return true;
     }
 
     private async Task ApplyFiltersAfterPauseAsync(CancellationToken cancellationToken)
@@ -595,7 +774,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // A newer keystroke restarted the pause.
+            // A newer keystroke restarted the pause, or a choice applied the filters at once.
         }
         catch (Exception ex)
         {
@@ -603,32 +782,28 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         }
     }
 
+    private Task ApplyFiltersNowAsync()
+    {
+        // The fetch includes every filter a pending pause would have applied.
+        _filterCts?.Cancel();
+        _pageNumber = 1;
+        return FetchAsync();
+    }
+
     private Task ClearFiltersAndReloadAsync()
     {
+        _filterCts?.Cancel();
+        _filterInput.Clear();
         _filterText.Clear();
         _pageNumber = 1;
         return FetchAsync(recount: true);
     }
 
-    private void ToggleMainMenu(MouseClickEventArgs args)
+    private async Task OnMainMenuItemAsync(int index)
     {
-        _mainMenuOpen = !_mainMenuOpen;
-        _mainMenuStyle = MenuPosition(args);
-        StateHasChanged();
-    }
-
-    // A drop-down menu is fixed to the viewport just below the click, its right edge near the pointer.
-    private static string MenuPosition(MouseClickEventArgs args) =>
-        $"top:{(args.ClientY + 8).ToString(CultureInfo.InvariantCulture)}px;left:{(args.ClientX - 248).ToString(CultureInfo.InvariantCulture)}px;";
-
-    private async Task OnMainMenuItemAsync(IMaviContextMenuItem item)
-    {
-        _mainMenuOpen = false;
-        StateHasChanged();
-
-        if (OnMainContextMenuButtonClick.HasDelegate)
+        if (index < _mainMenu.Count && OnMainContextMenuButtonClick.HasDelegate)
         {
-            await OnMainContextMenuButtonClick.InvokeAsync(item);
+            await OnMainContextMenuButtonClick.InvokeAsync(_mainMenu[index]);
         }
     }
 
@@ -637,21 +812,10 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     internal string DisplayText(string text) =>
         Parameters.MaxCellCharsToDisplay > 0 ? text.TrimToLengthWithDots(Parameters.MaxCellCharsToDisplay) : text;
 
-    internal void ToggleRowMenu(int rowIndex, MouseClickEventArgs args)
-    {
-        _openRowMenu = _openRowMenu == rowIndex ? -1 : rowIndex;
-        _rowMenuStyle = MenuPosition(args);
-        StateHasChanged();
-    }
+    internal string? CellLink(MaviGridRow<TKey> row, MaviGridColumn column) => CellHref?.Invoke(row.Key, column.Key);
 
     internal async Task OnRowActionAsync(IMaviRowContextMenuItem<TKey> action)
     {
-        if (_openRowMenu >= 0)
-        {
-            _openRowMenu = -1;
-            StateHasChanged();
-        }
-
         if (OnRowContextMenuClick.HasDelegate)
         {
             await OnRowContextMenuClick.InvokeAsync(action);
@@ -669,46 +833,178 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         }
     }
 
-    /// <summary>Called by the outside-click script with the menu that was clicked, if any; closes every other open menu.</summary>
-    [JSInvokable]
-    public void HandleOutsideClick(string clickedMenuId)
+    /// <summary>Selects or deselects every row of the page; rows on other pages stay as they are.</summary>
+    private void SetPageSelected(bool selected)
     {
-        var changed = false;
-
-        if (_mainMenuOpen && clickedMenuId != MainMenuId)
+        if (_page is null)
         {
-            _mainMenuOpen = false;
-            changed = true;
+            return;
         }
 
-        if (_openRowMenu >= 0 && clickedMenuId != RowMenuId(_openRowMenu))
+        foreach (var row in _page.Rows)
         {
-            _openRowMenu = -1;
-            changed = true;
+            if (selected)
+            {
+                _selectedKeys.Add(row.Key);
+            }
+            else
+            {
+                _selectedKeys.Remove(row.Key);
+            }
         }
 
-        if (changed)
+        StateHasChanged();
+    }
+
+    /// <summary>The visually hidden result announced after each fetch; errors and denials are alerts of their own.</summary>
+    private string StatusText()
+    {
+        if (_busy || _page is null || _page.AccessDenied)
+        {
+            return string.Empty;
+        }
+
+        if (_page.Rows.Count == 0)
+        {
+            return PageIsFiltered ? MaviGridText.NoMatches : Parameters.NoDataAvailableTitle ?? string.Empty;
+        }
+
+        var text = MaviGridText.RowsStatus(_page.FirstRowNumber, _page.LastRowNumber, _page.TotalRows);
+
+        if (_page.SortColumnKey is { } key && _knownColumns.FirstOrDefault(c => c.Key == key) is { } column)
+        {
+            text += MaviGridText.SortedBy(column.Title, _page.SortOrder == SortOrder.Ascending);
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    /// Hides exactly the given columns. A newly hidden column loses its filter, and the sort if the rows were sorted by
+    /// it; then the grid fetches page 1 again.
+    /// </summary>
+    private async Task ChangeHiddenColumnsAsync(IEnumerable<string> hiddenKeys)
+    {
+        var hidden = new HashSet<string>(hiddenKeys, StringComparer.Ordinal);
+
+        if (hidden.SetEquals(_hiddenColumns))
         {
             StateHasChanged();
+            return;
+        }
+
+        var refetch = false;
+
+        foreach (var key in hidden.Except(_hiddenColumns))
+        {
+            _filterInput.Remove(key);
+            refetch |= _filterText.Remove(key);
+
+            if (string.Equals(_sortColumnKey, key, StringComparison.Ordinal))
+            {
+                _sortColumnKey = null;
+                _sortOrder = SortOrder.Ascending;
+                refetch = true;
+            }
+        }
+
+        _hiddenColumns.Clear();
+        _hiddenColumns.UnionWith(hidden);
+        _layoutDirty = true;
+
+        Task fetch;
+
+        if (refetch)
+        {
+            _filterCts?.Cancel();
+            _pageNumber = 1;
+            fetch = FetchAsync();
+        }
+        else
+        {
+            StateHasChanged();
+            fetch = Task.CompletedTask;
+        }
+
+        if (OnHiddenColumnKeysChanged.HasDelegate)
+        {
+            await OnHiddenColumnKeysChanged.InvokeAsync(_hiddenColumns.ToArray());
+        }
+
+        await fetch;
+    }
+
+    private async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
         }
     }
 
     private void OpenColumnsDialog()
     {
-        _columnChoices = _knownColumns.Select(c => new ColumnChoice(c.Key, c.Title) { Visible = !_hiddenColumns.Contains(c.Key) }).ToArray();
+        _columnChoices = _knownColumns
+            .OrderBy(c => c.Sequence).ThenBy(c => c.Index)
+            .Select(c => new ColumnChoice(c.Key, c.Title) { Visible = !_hiddenColumns.Contains(c.Key) })
+            .ToArray();
+        _columnsDialogError = false;
         _displayColumnsDialog = true;
+        StateHasChanged();
+    }
+
+    private void OnColumnChoiceChanged(ColumnChoice choice, bool visible)
+    {
+        choice.Visible = visible;
+
+        if (visible && _columnsDialogError)
+        {
+            _columnsDialogError = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowAllColumnChoices()
+    {
+        if (_columnChoices is null)
+        {
+            return;
+        }
+
+        foreach (var choice in _columnChoices)
+        {
+            choice.Visible = true;
+        }
+
+        _columnsDialogError = false;
         StateHasChanged();
     }
 
     private async Task OnColumnsDialogButtonAsync(DialogButtonClickEventArgs args)
     {
-        if (args.ButtonClicked == DialogButtonClick.Confirm && _columnChoices is not null)
+        if (args.ButtonClicked == DialogButtonClick.Confirm && _columnChoices is { } choices)
         {
-            _hiddenColumns.Clear();
-            _hiddenColumns.UnionWith(_columnChoices.Where(c => !c.Visible).Select(c => c.Key));
-            _layoutDirty = true;
+            if (!choices.Any(c => c.Visible))
+            {
+                _columnsDialogError = true;
+                StateHasChanged();
+                return;
+            }
+
+            await CloseColumnsDialogAsync();
+            await ChangeHiddenColumnsAsync(choices.Where(c => !c.Visible).Select(c => c.Key));
+            return;
         }
 
+        await CloseColumnsDialogAsync();
+    }
+
+    private async Task CloseColumnsDialogAsync()
+    {
         if (_columnsDialog is not null)
         {
             await _columnsDialog.Hide();
@@ -716,14 +1012,15 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
         _columnChoices = null;
         _columnsDialog = null;
+        _columnsDialogError = false;
         StateHasChanged();
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         if (_disposed)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
         _disposed = true;
@@ -732,24 +1029,11 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
         _filterCts?.Cancel();
         _filterCts?.Dispose();
 
-        if (_dotNetRef is not null)
-        {
-            try
-            {
-                await JsRuntime.InvokeVoidAsync(JsInteropConstants.UN_REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id);
-            }
-            catch (JSDisconnectedException)
-            {
-                // The circuit is gone; so is the listener.
-            }
-
-            _dotNetRef.Dispose();
-        }
-
         GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
     }
 
-    /// <summary>One checkbox in the column visibility dialog.</summary>
+    /// <summary>One checkbox in the columns dialog.</summary>
     private sealed class ColumnChoice(string key, string title)
     {
         public string Key { get; } = key;

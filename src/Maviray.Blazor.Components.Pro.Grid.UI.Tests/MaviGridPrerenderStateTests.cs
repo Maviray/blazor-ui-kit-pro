@@ -49,7 +49,7 @@ public class MaviGridPrerenderStateTests : MaviGridTestContext
         Prerender(fetch);
         var grid = StartInteractive(fetch);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Equal(30, fetch.Queries[^1].KnownTotalRows);
         Assert.Equal(new MaviGridCursor("after-10", MaviGridCursorDirection.Next), fetch.Queries[^1].Cursor);
@@ -167,6 +167,7 @@ public class MaviGridPrerenderStateTests : MaviGridTestContext
         var grid = StartInteractive(fetch, configure: menu);
 
         Assert.Single(fetch.Queries);
-        Assert.Contains("Export", grid.Markup);
+        grid.Find(MainMenuButton).Click();
+        Assert.Contains("Export", grid.Find("[data-main-menu-toggle] [role=menu]").TextContent);
     }
 }

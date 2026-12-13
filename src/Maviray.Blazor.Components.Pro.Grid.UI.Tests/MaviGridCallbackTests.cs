@@ -32,7 +32,7 @@ public class MaviGridCallbackTests : MaviGridTestContext
         CellClickParameters<int>? clicked = null;
         var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: b => b.Add(x => x.OnCellClick, (CellClickParameters<int> p) => clicked = p));
 
-        grid.Find("[data-row-key='1'] [data-column-key='Name']").Click();
+        grid.Find("[data-row-key='1'] [data-column-key='Name'] button").Click();
 
         Assert.Equal(new CellClickParameters<int>(1, "Name", MaviGridColumnCellBehavior.Default), clicked);
     }
@@ -43,7 +43,7 @@ public class MaviGridCallbackTests : MaviGridTestContext
         var grid = RenderGrid(new RecordingFetch(1).Invoke,
             configure: b => b.Add(x => x.OnCellClick, (CellClickParameters<int> _) => throw new InvalidOperationException("app bug")));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => grid.Find("[data-row-key='1'] [data-column-key='Name']").ClickAsync(new()));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => grid.Find("[data-row-key='1'] [data-column-key='Name'] button").ClickAsync(new()));
 
         Assert.Equal("app bug", ex.Message);
     }

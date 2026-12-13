@@ -12,8 +12,10 @@
     <DocCode Code="@DocSnippets.CellClicks" />
 
     <p class="@DocStyles.Body mt-4">
-        Without <code>OnCellClick</code> the cells register no click handlers at all. Here the demo shows the click
-        instead of navigating.
+        Without <code>OnCellClick</code> the cells register no click handlers at all. With it, each cell's content is a
+        button, so the keyboard reaches it too. Here the demo shows the click instead of navigating. When a cell only
+        opens a page, return its address from <code>CellHref</code> instead: the cell becomes a link, which a user can
+        also open in a new tab.
     </p>
 </DocSection>
 

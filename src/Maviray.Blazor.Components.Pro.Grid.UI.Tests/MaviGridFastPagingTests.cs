@@ -29,7 +29,7 @@ public class MaviGridFastPagingTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 30, 1));
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
         grid.Find("[data-sort-key='Name']").Click();
         grid.Find("select[data-page-size]").Change("25");
 
@@ -44,7 +44,7 @@ public class MaviGridFastPagingTests : MaviGridTestContext
 
         grid.Find("input[data-filter-key='Name']").Input("Ab");
         grid.WaitForAssertion(() => Assert.Equal(2, fetch.Queries.Count));
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Null(fetch.Queries[1].KnownTotalRows);
         Assert.Equal(30, fetch.Queries[2].KnownTotalRows);
@@ -95,8 +95,8 @@ public class MaviGridFastPagingTests : MaviGridTestContext
         var fetch = CursorFetch();
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Null(fetch.Queries[0].Cursor);
         Assert.Equal(new MaviGridCursor("after-10", MaviGridCursorDirection.Next), fetch.Queries[1].Cursor);
@@ -111,7 +111,7 @@ public class MaviGridFastPagingTests : MaviGridTestContext
         var grid = RenderGrid(fetch.Invoke);
 
         grid.Find("input[data-page-goto]").Change("4");
-        grid.Find("[data-page-prev] button").Click();
+        grid.Find(PreviousPageButton).Click();
 
         Assert.Equal(new MaviGridCursor("before-31", MaviGridCursorDirection.Previous), fetch.Queries[^1].Cursor);
         Assert.Equal(3, fetch.Queries[^1].PageNumber);
@@ -124,8 +124,8 @@ public class MaviGridFastPagingTests : MaviGridTestContext
         var fetch = CursorFetch();
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
-        grid.Find("[data-page-prev] button").Click();
+        grid.Find(NextPageButton).Click();
+        grid.Find(PreviousPageButton).Click();
 
         Assert.Equal(1, fetch.Queries[^1].PageNumber);
         Assert.Null(fetch.Queries[^1].Cursor);
@@ -158,7 +158,7 @@ public class MaviGridFastPagingTests : MaviGridTestContext
     {
         var fetch = CursorFetch();
         var grid = RenderGrid(fetch.Invoke);
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         await grid.InvokeAsync(() => grid.Instance.RefreshAsync());
 
@@ -171,7 +171,7 @@ public class MaviGridFastPagingTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 30, 1));
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Null(fetch.Queries[^1].Cursor);
     }

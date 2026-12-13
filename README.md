@@ -32,7 +32,7 @@ The packages also install the UI Kit's `Maviray.Blazor.Components.Material` and 
 
 | Component | What it is |
 |---|---|
-| `MaviGrid<TKey>` | Server-paged data grid: sortable headers, a filter row, a pager with page-size choices, row checkboxes whose selection survives paging, a column chooser, header and row action menus, clickable cells, badge cells, stretching columns, and built-in empty, loading, access-denied and error states |
+| `MaviGrid<TKey>` | Server-paged data grid: sortable headers, a filter row with a control for each column type, a pager with page-size choices, row checkboxes with select-all whose selection survives paging, a toolbar with a column chooser and a grid menu, row action menus, clickable or linked cells, badge cells, stretching columns, an optional sticky header, and built-in empty, loading, access-denied and error states. It works with the keyboard and a screen reader |
 
 Behind the grid are services you register once and extend:
 
@@ -118,14 +118,13 @@ builder.Services.AddMaviGrid()
 ```html
 <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Pro.Grid.UI/css/maviray.grid.min.css" />
 <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Material/css/maviray.material.min.css" />
-<link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />
 <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
 ```
 
 The theme's fonts aren't bundled. Load Lato, Montserrat, Oswald and Roboto Serif, for example from Google Fonts.
 
-The pager's next-page icon, `lni-chevron-right`, is in LineIcons Pro. The free LineIcons 5.0 stylesheet above doesn't
-have it, so there the button shows no arrow (its tooltip still works). Load a LineIcons Pro stylesheet to see it.
+The grid draws its own icons. The icons of row actions are CSS classes that you choose: the examples here use
+LineIcons 5, so add `<link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />` if you use them too.
 
 **3. Describe the columns on a grid model**
 
@@ -201,7 +200,7 @@ What keeps it fast on large tables:
 - **Cheap rows.** Column metadata, compiled property getters and the entity-to-model mapping are built once per model
   type; column lists are cached per grid. Cells are value types.
 - **Cheap rendering.** The grid re-renders only when what it shows changes. Typing in a filter or opening a menu doesn't
-  redraw the rows, and each row redraws only when its data, selection or menu changes.
+  redraw the rows, and each row redraws only when its data or selection changes.
 - **Nothing wasted.** A newer fetch cancels the one in flight. The grid can reuse the page it fetched while
   prerendering (`PrerenderedPageKey`) or skip that fetch (`FetchWhilePrerendering = false`).
 
@@ -361,10 +360,14 @@ every query, not only grids, also consider EF Core query filters.
 |---|---|---|
 | `FetchData` (required) | `Func<MaviGridQuery, CancellationToken, Task<MaviGridCollection<TKey>>>` | load one page |
 | `Parameters` | `MaviGridParameters` | appearance and behaviour |
-| `ConstructMainContextMenu` | `Func<Task<IEnumerable<IMaviContextMenuItem>>>` | header menu; built at start and on `RefreshAsync` |
-| `OnMainContextMenuButtonClick` | `EventCallback<IMaviContextMenuItem>` | header menu item clicked |
-| `OnRowContextMenuClick` | `EventCallback<IMaviRowContextMenuItem<TKey>>` | row action clicked |
-| `OnCellClick` | `EventCallback<CellClickParameters<TKey>>` | cell clicked (`RowKey`, `ColumnKey`, `CellBehavior`) |
+| `ConstructMainContextMenu` | `Func<Task<IEnumerable<IMaviContextMenuItem>>>` | the grid menu (⋯ in the toolbar); built at start and on `RefreshAsync` |
+| `OnMainContextMenuButtonClick` | `EventCallback<IMaviContextMenuItem>` | grid menu item chosen |
+| `OnRowContextMenuClick` | `EventCallback<IMaviRowContextMenuItem<TKey>>` | row action chosen |
+| `OnCellClick` | `EventCallback<CellClickParameters<TKey>>` | cell clicked (`RowKey`, `ColumnKey`, `CellBehavior`); with a handler, each cell's content is a button |
+| `CellHref` | `Func<TKey, string, string?>` | row key and column key to an address: the cell becomes a link, which opens in a new tab with Ctrl or a middle click and doesn't raise `OnCellClick` |
+| `InitialHiddenColumnKeys` | `IReadOnlyCollection<string>?` | columns hidden when the grid starts, for example a choice you saved; read once |
+| `OnHiddenColumnKeysChanged` | `EventCallback<IReadOnlyCollection<string>>` | the hidden columns changed (in the Columns dialog or through `SetColumnVisible`), to save the choice |
+| `Title` | `string?` | the table's accessible name; `"Table"` when not set |
 | `OnFetchError` | `EventCallback<Exception>` | a fetch failed, for example to hand it to an error boundary |
 | `PrerenderedPageKey` | `string?` | a key unique among the grids on the page; the interactive grid starts from the page fetched while prerendering, so a page view queries and audits once |
 | `NoDataContent`, `AccessDeniedContent`, `FetchErrorContent`, `PrerenderContent` | `RenderFragment` | replace the built-in states |
@@ -376,19 +379,24 @@ reported as an error.
 |---|---|
 | `RefreshAsync()` | fetch the current page again (after an edit) |
 | `SelectedKeys` / `ClearSelection()` | rows ticked in the select column, kept across pages |
-| `SetColumnVisible(key, visible)` / `HiddenColumnKeys` | column visibility, kept across pages (also set by the user in the column dialog) |
+| `SetColumnVisible(key, visible)` / `HiddenColumnKeys` | column visibility, kept across pages (also set by the user in the Columns dialog). Hiding a column clears its filter, and its sort if the rows were sorted by it |
 
 **`MaviGridParameters`** (inherits the texts and flags of `TableParameters`):
 
 | Property | Default | Effect |
 |---|---|---|
-| `SortColumnKey`, `SortOrder` | none, `Ascending` | initial sort |
+| `SortColumnKey`, `SortOrder` | none, `Ascending` | initial sort. Clicking a header sorts ascending, then descending, then returns to the data source's order |
 | `PageSize`, `PageSizeOptions` | `10`, `[10, 25, 50, 100]` | initial page size and the choices offered |
-| `EnableFilters` | `false` | filter row; strings match by substring, numbers/dates/ids by equality (a date with no time of day matches that whole day, in UTC for `DateTimeOffset`), bools and enums by their text |
+| `EnableFilters` | `false` | filter row. Strings, numbers, dates, times, characters and ids get a text box: strings match by substring, the others by equality (a date with no time of day matches that whole day, in UTC for `DateTimeOffset`). Text a column can't read is marked with a hint and not applied. Bools and enums get a select, applied at once |
 | `FilterDebounceMilliseconds` | `400` | pause after typing before the grid fetches |
-| `DisplaySelectColumn` | `false` | row checkboxes |
-| `TableRowContextMenuDisplayStyle` | `DropDown` | row actions as icons or a drop-down |
+| `FilterPlaceholderText` | `"Search..."` | placeholder of string filters; the other text boxes say `Equals...` |
+| `DisplaySelectColumn` | `false` | row checkboxes, as the first column, with a checkbox in the header that selects the page |
+| `TableRowContextMenuDisplayStyle` | `DropDown` | row actions as icons or a ⋯ menu |
+| `ContentMenuTitle`, `GridMenuTitle` | `"Actions"`, `"More options"` | names of the row menu buttons and of the grid menu button |
 | `Striped`, `Condensed`, `MaxCellCharsToDisplay` | `false`, `false`, `0` | look |
+| `MaxHeight` | `null` | a CSS length, such as `32rem`: the rows scroll inside it and the header row stays on top |
+| `LoadingIndicatorDelayMilliseconds` | `200` | how long a fetch runs before the loading indicator shows; 0 shows it at once |
+| `RowsPerPageText`, `GoToFirstPageText`, `GoToPreviousPageText`, `GoToNextPageText`, `GoToLastPageText` | built-in texts | pager label and the names of its buttons |
 | `NoDataAvailableTitle`, `AccessDeniedTitle`, `FetchErrorTitle` | built-in texts | state texts |
 | `FetchWhilePrerendering` | `true` | `false` shows a placeholder while prerendering and fetches once interactively |
 | `StretchColumns` | `null` | column key → weight; replaces the model's `[GridStretch]` marks for this grid (assign a new dictionary to change it) |
