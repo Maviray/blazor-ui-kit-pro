@@ -75,7 +75,7 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `ContentMenuTitle` | `string` | `"Actions"` | Name of the rows' ⋯ menu buttons. |
 | `GridMenuTitle` | `string` | `"More options"` | Name of the grid menu's ⋯ button in the toolbar. |
 | `MaxHeight` | `string?` | `null` | CSS length (e.g. `32rem`): the rows scroll inside it and the header row sticks. |
-| `LoadingIndicatorDelayMilliseconds` | `int` | `200` | A fetch must run this long before the spinner (first page) or progress bar (later pages) shows; 0: at once. |
+| `LoadingIndicatorDelayMilliseconds` | `int` | `200` | A fetch must run this long before the circular progress indicator (first page) or progress bar (later pages) shows; 0: at once. |
 | `NoDataAvailableTitle` | `string` | `"No data available to display"` | Empty state text. |
 | `AccessDeniedTitle` | `string?` | `"You do not have access to this data"` | Denied text when the policy gives none. |
 | `FetchErrorTitle` | `string?` | `"Data could not be loaded"` | Error state text. |

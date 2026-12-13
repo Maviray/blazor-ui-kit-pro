@@ -315,8 +315,8 @@ public sealed class SoftDeleteFilter : IGridGlobalFilterProvider
 - Defaults: empty state with `NoDataAvailableTitle` and Reload, or "No rows match the filters" and Clear filters;
   error state with `FetchErrorTitle` and Try again; denied state with the policy's message or `AccessDeniedTitle`
   (headers and toolbar kept, no filters, selection or pager). Headers, filters, toolbar and page size stay in the
-  empty and error states. A fetch slower than `LoadingIndicatorDelayMilliseconds` (200) shows a spinner on the first
-  page and a thin progress bar after that.
+  empty and error states. A fetch slower than `LoadingIndicatorDelayMilliseconds` (200) shows a circular progress
+  indicator on the first page and a thin progress bar after that.
 - Loading placeholder instead of a prerender query: `FetchWhilePrerendering = false` plus `<PrerenderContent>`.
 
 ## Access and audit
