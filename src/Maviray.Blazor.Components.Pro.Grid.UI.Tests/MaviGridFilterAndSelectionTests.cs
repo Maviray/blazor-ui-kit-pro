@@ -79,11 +79,12 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
         var grid = RenderGrid(new RecordingFetch(1).Invoke);
 
         grid.Find("[data-columns-toggle] button").Click();
-        grid.Find("input[type=checkbox][aria-label='Name']").Change(false);
+        // A MaviCheckbox with a Label is named by the <label> around its input, not by aria-label.
+        grid.FindAll("dialog label").Single(l => l.TextContent.Trim() == "Name").QuerySelector("input[type=checkbox]")!.Change(false);
         grid.FindAll("button").Single(b => b.TextContent.Trim() == "Set").Click();
 
         Assert.Empty(grid.FindAll("[data-column-key='Name']"));
         Assert.Equal(["Name"], grid.Instance.HiddenColumnKeys);
-        Assert.Empty(grid.FindAll("input[type=checkbox][aria-label='Name']"));
+        Assert.DoesNotContain(grid.FindAll("dialog label"), l => l.TextContent.Trim() == "Name");
     }
 }
