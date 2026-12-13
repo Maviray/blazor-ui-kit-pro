@@ -16,7 +16,7 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
     {
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 30, 1));
         var grid = RenderGrid(fetch.Invoke, Filterable());
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         grid.Find("input[data-filter-key='Name']").Input("Ab");
 
@@ -25,15 +25,17 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
     }
 
     [Fact]
-    public void NumberFilter_WithTextThatIsNotANumber_SendsNoFilter()
+    public void NumberFilter_WithTextThatIsNotANumber_IsMarkedInvalid_AndFetchesNothing()
     {
         var fetch = new RecordingFetch(1);
         var grid = RenderGrid(fetch.Invoke, Filterable());
 
         grid.Find("input[data-filter-key='Id']").Input("abc");
 
-        grid.WaitForAssertion(() => Assert.Equal(2, fetch.Queries.Count));
-        Assert.Empty(fetch.Queries[^1].Filters);
+        var input = grid.Find("input[data-filter-key='Id']");
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal("Enter a whole number", grid.Find($"[id='{input.GetAttribute("aria-describedby")}']").TextContent.Trim());
+        Assert.Single(fetch.Queries);
     }
 
     [Fact]
@@ -53,8 +55,8 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
         var grid = RenderGrid(fetch.Invoke, new MaviGridParameters { DisplaySelectColumn = true });
 
         grid.Find("[data-row-key='1'] input[type=checkbox]").Change(true);
-        grid.Find("[data-page-next] button").Click();
-        grid.Find("[data-page-prev] button").Click();
+        grid.Find(NextPageButton).Click();
+        grid.Find(PreviousPageButton).Click();
 
         Assert.Equal([1], grid.Instance.SelectedKeys);
         Assert.True(grid.Find("[data-row-key='1'] input[type=checkbox]").HasAttribute("checked"));
@@ -66,7 +68,7 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
         var grid = RenderGrid(new RecordingFetch((q, _) => GridPages.PageOf(q, 30, q.PageNumber)).Invoke);
 
         grid.InvokeAsync(() => grid.Instance.SetColumnVisible("Name", false));
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Empty(grid.FindAll("[data-column-key='Name']"));
         Assert.Empty(grid.FindAll("[data-sort-key='Name']"));
@@ -79,11 +81,12 @@ public class MaviGridFilterAndSelectionTests : MaviGridTestContext
         var grid = RenderGrid(new RecordingFetch(1).Invoke);
 
         grid.Find("[data-columns-toggle] button").Click();
-        grid.Find("input[type=checkbox][aria-label='Name']").Change(false);
-        grid.FindAll("button").Single(b => b.TextContent.Trim() == "Set").Click();
+        // A MaviCheckbox with a Label is named by the <label> around its input, not by aria-label.
+        grid.FindAll("dialog label").Single(l => l.TextContent.Trim() == "Name").QuerySelector("input[type=checkbox]")!.Change(false);
+        grid.FindAll("dialog button").Single(b => b.TextContent.Trim() == "Apply").Click();
 
         Assert.Empty(grid.FindAll("[data-column-key='Name']"));
         Assert.Equal(["Name"], grid.Instance.HiddenColumnKeys);
-        Assert.Empty(grid.FindAll("input[type=checkbox][aria-label='Name']"));
+        Assert.DoesNotContain(grid.FindAll("dialog label"), l => l.TextContent.Trim() == "Name");
     }
 }

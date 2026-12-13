@@ -25,13 +25,51 @@ public class MaviGridSortingAndPagingTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 30, 1, 2));
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
         grid.Find("[data-sort-key='Name']").Click();
         grid.Find("[data-sort-key='Name']").Click();
 
         Assert.Equal(2, fetch.Queries[1].PageNumber);
         Assert.Equal(("Name", SortOrder.Ascending, 1), (fetch.Queries[2].SortColumnKey, fetch.Queries[2].SortOrder, fetch.Queries[2].PageNumber));
         Assert.Equal(SortOrder.Descending, fetch.Queries[3].SortOrder);
+    }
+
+    [Fact]
+    public void ThirdClickOnASortedHeader_ReturnsToTheDefaultOrder()
+    {
+        var fetch = new RecordingFetch(1);
+        var grid = RenderGrid(fetch.Invoke);
+
+        grid.Find("[data-sort-key='Name']").Click();
+        grid.Find("[data-sort-key='Name']").Click();
+        grid.Find("[data-sort-key='Name']").Click();
+
+        Assert.Null(fetch.Queries[^1].SortColumnKey);
+        Assert.Equal("none", grid.Find("[data-column-header][data-column-key='Name']").GetAttribute("aria-sort"));
+    }
+
+    [Fact]
+    public void FirstAndLastPageButtons_GoToTheEnds()
+    {
+        var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 45, 1));
+        var grid = RenderGrid(fetch.Invoke);
+
+        grid.Find("[data-pager] button[aria-label='Last page']").Click();
+        Assert.Equal(5, fetch.Queries[^1].PageNumber);
+
+        grid.Find("[data-pager] button[aria-label='First page']").Click();
+        Assert.Equal(1, fetch.Queries[^1].PageNumber);
+    }
+
+    [Fact]
+    public void PageInput_HasAVisibleLabel_AndThePageCount()
+    {
+        var grid = RenderGrid(new RecordingFetch((q, _) => GridPages.PageOf(q, 45, 1)).Invoke);
+
+        var input = grid.Find("input[data-page-goto]");
+        Assert.Equal("Page", grid.Find($"label[for='{input.Id}']").TextContent.Trim());
+        Assert.Contains("of 5", input.ParentElement!.TextContent);
+        Assert.Equal("Rows per page", grid.Find($"label[for='{grid.Find("select[data-page-size]").Id}']").TextContent.Trim());
     }
 
     [Fact]
@@ -64,7 +102,7 @@ public class MaviGridSortingAndPagingTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q with { PageNumber = 2 }, 30, 11, 12));
         var grid = RenderGrid(fetch.Invoke, new MaviGridParameters { PageSize = 10 });
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Equal(3, fetch.Queries[1].PageNumber);
     }
@@ -75,7 +113,7 @@ public class MaviGridSortingAndPagingTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageOf(q, 100, 1));
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
         grid.Find("select[data-page-size]").Change("50");
 
         Assert.Equal((50, 1), (fetch.Queries[^1].PageSize, fetch.Queries[^1].PageNumber));
@@ -108,7 +146,7 @@ public class MaviGridSortingAndPagingTests : MaviGridTestContext
         var grid = RenderGrid(fetch.Invoke);
 
         grid.Find("select[data-page-size]").Change("100");
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Equal("50", grid.Find("select[data-page-size] option[selected]").GetAttribute("value"));
         Assert.Equal(50, fetch.Queries[^1].PageSize);

@@ -1,43 +1,49 @@
 @using Maviray.Blazor.Components.Core.Enums
+@using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons
 @using Maviray.Blazor.Components.Material.Components.Inputs
+@using Maviray.Blazor.Components.Material.Components.Menus
 @using Maviray.Blazor.Components.Material.Extensions
+@using Maviray.Blazor.Components.Pro.Core.Enums.Grid
 @using Maviray.Blazor.Components.Pro.Core.Models.Grid
 @typeparam TKey where TKey : IEquatable<TKey>
 @* Rendered by MaviGrid for each row of the current page; not meant to be used on its own. *@
 
-@* One grid row. It re-renders only when its row, layout, selection or menu changes, so grid-level changes such as
-   opening the header menu or a fetch starting don't redraw every cell. *@
+@* One grid row. It re-renders only when its row, layout, selection or menu direction changes, so grid-level changes
+   such as a fetch starting don't redraw every cell. *@
 @{
     var view = Grid.CurrentLayout;
 }
-<div data-row-key="@Row.Key" style="display:contents" class="group">
+<div data-row-key="@Row.Key" role="row" class="contents group">
+    @if (view.ShowSelect)
+    {
+        <div role="cell" class="@view.SelectCss(RowIndex, Selected)">
+            <MaviCheckbox @bind-Value:get="Selected" @bind-Value:set="value => Grid.SetSelected(Row.Key, value)"
+                          Title="@SelectRowName(view)" ThemeColorScheme="ThemeColorScheme.Primary" />
+        </div>
+    }
+
     @for (var i = 0; i < view.Columns.Count; i++)
     {
         var column = view.Columns[i];
         var cell = Row.Cells[column.Index];
-        @if (Grid.HandlesCellClicks)
-        {
-            <div data-column-key="@column.Key" class="@view.CellCss(RowIndex, i)" title="@cell.Text" @onclick="() => Grid.OnCellClickAsync(Row, column)">
+        <div data-column-key="@column.Key" role="cell" class="@view.CellCss(RowIndex, i, Selected)" title="@cell.Text">
+            @if (Grid.CellLink(Row, column) is { } href)
+            {
+                <a href="@href" class="@MaviGridLayout.CellLinkCss">@CellContent(column, cell)</a>
+            }
+            else if (Grid.HandlesCellClicks)
+            {
+                <button type="button" class="@MaviGridLayout.CellButtonCss(column)" @onclick="() => Grid.OnCellClickAsync(Row, column)">@CellContent(column, cell)</button>
+            }
+            else
+            {
+                @* No click handler, so no per-cell event registration. *@
                 @CellContent(column, cell)
-            </div>
-        }
-        else
-        {
-            @* No click handler, so no per-cell event registration. *@
-            <div data-column-key="@column.Key" class="@view.CellCss(RowIndex, i)" title="@cell.Text">
-                @CellContent(column, cell)
-            </div>
-        }
-    }
-
-    @if (view.ShowSelect)
-    {
-        <div class="@view.SelectCss(RowIndex)">
-            <MaviCheckbox @bind-Value:get="Selected" @bind-Value:set="value => Grid.SetSelected(Row.Key, value)" ThemeColorScheme="ThemeColorScheme.Default" />
+            }
         </div>
     }
 
-    <div class="@view.ActionsCss(RowIndex)">
+    <div role="cell" class="@view.ActionsCss(RowIndex, Selected)">
         @if (Row.ContextActions.Count > 0)
         {
             @if (view.RowActionsAsIcons)
@@ -52,16 +58,14 @@
             }
             else
             {
-                var menuId = Grid.RowMenuId(RowIndex);
-                <div data-row-actions id="@menuId" data-context-menu-id="@menuId" class="relative">
-                    <MaviButtonIcon Icon="lni lni-menu-meatballs-1" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Small"
-                                    OnClick="args => Grid.ToggleRowMenu(RowIndex, args)" Title="@Grid.Parameters.ContentMenuTitle" />
-                    <div class="@(MenuOpen ? $"{MaviGridLayout.DropdownCss} fixed" : "hidden")" style="@MenuStyle">
-                        @foreach (var action in Row.ContextActions)
-                        {
-                            <button type="button" class="@MaviGridLayout.MenuItemCss" disabled="@action.Disabled" @onclick="() => Grid.OnRowActionAsync(action)">@action.Title</button>
-                        }
-                    </div>
+                <div data-row-actions>
+                    <MaviMenuPopup Id="@Grid.RowMenuId(RowIndex)" Items="_menuItems" OnItemSelected="index => Grid.OnRowActionAsync(Row.ContextActions[index])"
+                                   MenuAlignment="ElementHorizontalAlignment.Right" OpensUpward="MenuOpensUpward" MenuWidth="w-56"
+                                   TriggerClass="@MaviGridLayout.MenuTriggerCss" TriggerLabel="@Grid.Parameters.ContentMenuTitle" Title="@Grid.Parameters.ContentMenuTitle">
+                        <TriggerContent Context="menuOpen">
+                            <MaviIcon Name="IconName.EllipsisHorizontal" Size="IconSize.ExtraSmall" />
+                        </TriggerContent>
+                    </MaviMenuPopup>
                 </div>
             }
         }
@@ -73,8 +77,9 @@
     private int _renderedLayout = -1;
     private int _renderedIndex = -1;
     private bool _renderedSelected;
-    private bool _renderedMenuOpen;
-    private string? _renderedMenuStyle;
+    private bool _renderedUpward;
+    private MaviGridRow<TKey>? _menuRow;
+    private IReadOnlyList<MenuPopupItem> _menuItems = [];
 
     [Parameter, EditorRequired]
     public MaviGrid<TKey> Grid { get; set; } = default!;
@@ -88,27 +93,33 @@
     [Parameter]
     public bool Selected { get; set; }
 
+    /// <summary>The row menu opens above its button when its script can't place it: rows near the end of the page.</summary>
     [Parameter]
-    public bool MenuOpen { get; set; }
-
-    [Parameter]
-    public string? MenuStyle { get; set; }
+    public bool MenuOpensUpward { get; set; }
 
     /// <summary>The grid's layout version; a new value re-renders the row.</summary>
     [Parameter]
     public int LayoutVersion { get; set; }
 
+    protected override void OnParametersSet()
+    {
+        // The items of the row's menu, built again only for a new row.
+        if (!ReferenceEquals(Row, _menuRow))
+        {
+            _menuRow = Row;
+            _menuItems = [.. Row.ContextActions.Select(a => new MenuPopupItem(a.Title ?? string.Empty) { Disabled = a.Disabled })];
+        }
+    }
+
     protected override bool ShouldRender()
     {
         if (ReferenceEquals(Row, _renderedRow) && LayoutVersion == _renderedLayout && RowIndex == _renderedIndex
-            && Selected == _renderedSelected && MenuOpen == _renderedMenuOpen && MenuStyle == _renderedMenuStyle)
+            && Selected == _renderedSelected && MenuOpensUpward == _renderedUpward)
         {
             return false;
         }
 
-        (_renderedRow, _renderedLayout, _renderedIndex, _renderedSelected, _renderedMenuOpen, _renderedMenuStyle) =
-            (Row, LayoutVersion, RowIndex, Selected, MenuOpen, MenuStyle);
-
+        Remember();
         return true;
     }
 
@@ -117,9 +128,18 @@
         // The first render bypasses ShouldRender; remember what it drew.
         if (firstRender)
         {
-            (_renderedRow, _renderedLayout, _renderedIndex, _renderedSelected, _renderedMenuOpen, _renderedMenuStyle) =
-                (Row, LayoutVersion, RowIndex, Selected, MenuOpen, MenuStyle);
+            Remember();
         }
+    }
+
+    private void Remember() =>
+        (_renderedRow, _renderedLayout, _renderedIndex, _renderedSelected, _renderedUpward) = (Row, LayoutVersion, RowIndex, Selected, MenuOpensUpward);
+
+    // Named after the row's first visible cell, so a screen reader says which row the checkbox selects.
+    private string SelectRowName(MaviGridLayout view)
+    {
+        var name = view.Columns.Count > 0 ? Row.Cells[view.Columns[0].Index].Text : null;
+        return $"{MaviGridText.SelectRow} {(string.IsNullOrWhiteSpace(name) ? Row.Key.ToString() : name)}";
     }
 
     private RenderFragment CellContent(MaviGridColumn column, MaviGridCell cell) => builder =>

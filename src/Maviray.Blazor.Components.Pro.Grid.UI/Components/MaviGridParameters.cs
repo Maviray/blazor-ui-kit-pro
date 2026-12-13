@@ -1,16 +1,25 @@
-﻿using Maviray.Blazor.Components.Core.Models.Tables;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Core.Models.Tables;
 
 namespace Maviray.Blazor.Components.Pro.Grid.UI.Components;
 
 /// <summary>
 /// Appearance and behaviour of a <see cref="MaviGrid{TKey}"/>. The initial sort (<see cref="SortColumnKey"/> with
-/// <see cref="TableParameters.SortOrder"/>) and <see cref="PageSize"/> apply when the grid starts; after that the
-/// user's choices win.
+/// <see cref="SortOrder"/>) and <see cref="PageSize"/> apply when the grid starts; after that the user's choices win.
 /// </summary>
 public sealed class MaviGridParameters : TableParameters
 {
     /// <summary>Column the first page is sorted by; <see langword="null"/> uses the data source's default order.</summary>
     public string? SortColumnKey { get; set; }
+
+    /// <summary>Direction of the first sort.</summary>
+    public SortOrder SortOrder { get; set; } = SortOrder.Ascending;
+
+    /// <summary>
+    /// Adds a checkbox column before the data columns, with a header checkbox that selects the page; read the selection
+    /// with the grid's <c>SelectedKeys</c>.
+    /// </summary>
+    public bool DisplaySelectColumn { get; set; }
 
     /// <summary>Rows per page when the grid starts.</summary>
     public int PageSize { get; set; } = 10;
@@ -50,4 +59,19 @@ public sealed class MaviGridParameters : TableParameters
     /// instead; the interactive grid then fetches once. Use it to avoid querying (and auditing) every page view twice.
     /// </summary>
     public bool FetchWhilePrerendering { get; set; } = true;
+
+    /// <summary>The name of the grid's menu button in the toolbar. Row menus are named by <see cref="TableParameters.ContentMenuTitle"/>.</summary>
+    public string GridMenuTitle { get; set; } = "More options";
+
+    /// <summary>
+    /// How long, in milliseconds, a fetch runs before the grid shows its loading indicator, so quick fetches don't flash.
+    /// 0 shows it at once.
+    /// </summary>
+    public int LoadingIndicatorDelayMilliseconds { get; set; } = 200;
+
+    /// <summary>
+    /// A CSS length, such as <c>32rem</c>. When set, the rows scroll inside that height and the header row stays at the
+    /// top. <see langword="null"/> (the default) lets the page scroll.
+    /// </summary>
+    public string? MaxHeight { get; set; }
 }

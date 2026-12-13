@@ -202,8 +202,9 @@ public class MaviGridFetchStateTests : MaviGridTestContext
             x => x.ConstructMainContextMenu,
             () => Task.FromResult<IEnumerable<Core.Interfaces.IMaviContextMenuItem>>([new MaviContextMenuItem { Title = "Request access" }])));
 
-        Assert.NotNull(grid.Find("[data-main-menu-toggle]"));
-        Assert.Contains("Request access", grid.Markup);
+        grid.Find(MainMenuButton).Click();
+
+        Assert.Contains("Request access", grid.Find("[data-main-menu-toggle] [role=menu]").TextContent);
     }
 
     [Fact]
@@ -310,21 +311,6 @@ public class MaviGridFetchStateTests : MaviGridTestContext
     }
 
     [Fact]
-    public async Task OutsideClickAfterDisposal_IsIgnored()
-    {
-        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: b => b.Add(
-            x => x.ConstructMainContextMenu,
-            () => Task.FromResult<IEnumerable<Core.Interfaces.IMaviContextMenuItem>>([new MaviContextMenuItem { Title = "Export" }])));
-        grid.Find("[data-main-menu-toggle] button").Click();
-        var instance = grid.Instance;
-
-        await DisposeComponentsAsync();
-
-        // JS interop calls back on the renderer's dispatcher.
-        Assert.Null(await Record.ExceptionAsync(() => Renderer.Dispatcher.InvokeAsync(() => instance.HandleOutsideClick("elsewhere"))));
-    }
-
-    [Fact]
     public async Task RefreshSupersededByANewerFetch_StillRebuildsTheMainMenu()
     {
         var menuTitle = "Menu v1";
@@ -352,7 +338,8 @@ public class MaviGridFetchStateTests : MaviGridTestContext
         await refresh;
 
         Assert.Equal(3, calls);
-        Assert.Contains("Menu v2", grid.Markup);
+        grid.Find(MainMenuButton).Click();
+        Assert.Contains("Menu v2", grid.Find("[data-main-menu-toggle] [role=menu]").TextContent);
     }
 
     [Fact]

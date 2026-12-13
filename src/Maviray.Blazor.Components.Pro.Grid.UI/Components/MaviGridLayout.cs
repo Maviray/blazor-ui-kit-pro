@@ -12,9 +12,15 @@ namespace Maviray.Blazor.Components.Pro.Grid.UI.Components;
 /// </summary>
 internal sealed class MaviGridLayout
 {
+    // A row's cells are drawn in one of three states: even, odd (striped) and selected.
+    private const int EVEN = 0;
+    private const int ODD = 1;
+    private const int SELECTED = 2;
+
     private readonly string[][] _cellCss;
     private readonly string[] _selectCss;
     private readonly string[] _actionsCss;
+    private readonly string[] _headerCss;
 
     private MaviGridLayout(IReadOnlyList<MaviGridColumn> columns, MaviGridParameters parameters, bool accessDenied)
     {
@@ -23,29 +29,39 @@ internal sealed class MaviGridLayout
         ShowFilters = parameters.EnableFilters && !accessDenied;
         RowActionsAsIcons = parameters.TableRowContextMenuDisplayStyle == TableRowContextMenuDisplayStyle.Icons;
         MaxCellChars = parameters.MaxCellCharsToDisplay;
+        // With a MaxHeight the region scrolls the rows, and the header row sticks to its top.
+        var stickyHeader = !string.IsNullOrWhiteSpace(parameters.MaxHeight);
 
         var spacing = parameters.Condensed ? "px-2 py-1.5" : "px-4 py-3";
         var textSize = parameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
-        string Background(int parity) => parameters.Striped && parity == 1 ? "bg-zinc-50" : "bg-white";
-        string Cell(int parity, string extra) => $"{Background(parity)} {spacing} text-zinc-800 truncate flex items-center group-hover:bg-zinc-100 {extra}";
 
-        _cellCss =
-        [
-            columns.Select(c => Cell(0, CellExtra(c))).ToArray(),
-            columns.Select(c => Cell(1, CellExtra(c))).ToArray()
-        ];
-        _selectCss = [Cell(0, "justify-center"), Cell(1, "justify-center")];
-        _actionsCss = [Cell(0, "justify-end"), Cell(1, "justify-end")];
+        string Background(int state) => state switch
+        {
+            SELECTED => "bg-(--theme-primary-tonal) group-hover:bg-(--theme-primary-tonal)",
+            ODD when parameters.Striped => "bg-(--theme-default-one) group-hover:bg-(--theme-default-two)",
+            _ => "bg-white group-hover:bg-(--theme-default-two)"
+        };
+
+        string Cell(int state, string extra) =>
+            $"{Background(state)} {spacing} text-(--theme-default-nine) border-b border-(--theme-default-two) truncate flex items-center {extra}";
+
+        int[] states = [EVEN, ODD, SELECTED];
+        _cellCss = states.Select(state => columns.Select(c => Cell(state, CellExtra(c))).ToArray()).ToArray();
+        _selectCss = states.Select(state => Cell(state, "justify-center")).ToArray();
+        // Not truncated: a cell that hides its overflow would cut off an open row menu that the script can't place.
+        _actionsCss = states.Select(state => Cell(state, "justify-end").Replace(" truncate ", " ", StringComparison.Ordinal)).ToArray();
+
+        var header = $"{spacing} flex items-center border-b border-(--theme-default-two)" + (stickyHeader ? " sticky top-0 z-10 bg-white" : string.Empty);
+        _headerCss = columns.Select(c => $"{header} truncate {(IsNumeric(c) ? "justify-end" : "justify-start")}").ToArray();
+        SelectHeaderCss = $"{header} justify-center";
+        ActionsHeaderCss = $"{header} justify-end";
 
         GridStyle = $"grid-template-columns: {Tracks(columns, parameters.StretchColumns, ShowSelect)}";
-        HeaderCellCss = $"{spacing} truncate flex items-center justify-start";
-        SelectHeaderCss = $"{spacing} truncate flex items-center justify-center";
-        MenuCellCss = $"{spacing} truncate flex items-center justify-end";
-        FooterCss = $"bg-white {spacing} flex items-center justify-between gap-4 w-full min-w-80";
-        PagerTextCss = $"{textSize} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT}";
-        PagerInputCss = $"{textSize} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT} {Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG} " +
-                        $"{Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER} {Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS} " +
-                        "border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 transition-shadow w-[70px]";
+        RegionCss = stickyHeader ? "overflow-auto" : "overflow-x-auto";
+        RegionStyle = stickyHeader ? $"max-height:{parameters.MaxHeight}" : null;
+        FooterCss = $"bg-white {spacing} flex flex-wrap items-center justify-between gap-4 w-full";
+        PagerTextCss = $"{textSize} text-(--theme-default-eight)";
+        PagerInputCss = $"{textSize} text-(--theme-default-nine) bg-(--theme-default-one) border border-(--theme-default-three) rounded-md px-2 py-1 focus:ring-0 w-[70px]";
     }
 
     public static MaviGridLayout Empty { get; } = new([], new MaviGridParameters(), accessDenied: false);
@@ -62,13 +78,15 @@ internal sealed class MaviGridLayout
 
     public string GridStyle { get; }
 
-    public string HeaderCellCss { get; }
+    public string RegionCss { get; }
+
+    public string? RegionStyle { get; }
 
     /// <summary>Centred over the row checkboxes. Its own string: a second justify class on a header cell loses to the
     /// one later in the stylesheet.</summary>
     public string SelectHeaderCss { get; }
 
-    public string MenuCellCss { get; }
+    public string ActionsHeaderCss { get; }
 
     public string FooterCss { get; }
 
@@ -76,34 +94,56 @@ internal sealed class MaviGridLayout
 
     public string PagerInputCss { get; }
 
-    public const string HeaderButtonCss = "flex items-center gap-2 select-none transition-colors cursor-pointer bg-transparent text-left";
+    public const string HeaderButtonCss = "flex items-center gap-1 select-none transition-colors cursor-pointer bg-transparent text-left";
 
-    public const string FilterCellCss = "px-4 py-2 bg-zinc-50";
+    public const string FilterCellCss = "px-4 py-2 bg-(--theme-default-one) border-b border-(--theme-default-two)";
 
-    public const string StateCss = "w-full min-h-40 flex items-center justify-center gap-4 col-span-full p-4";
+    public const string StateCss = "w-full min-h-40 flex flex-wrap items-center justify-center gap-4 p-4";
 
-    public static readonly string HeaderTextCss = $"{Tailwind.Theme.Typography.LABEL_LARGE} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT}";
+    public const string ToolbarCss = "flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-(--theme-default-two) bg-white";
 
-    public static readonly string HeaderButtonHoverCss = Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER;
+    // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables.
+    public const string MenuTriggerCss = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
 
-    public static readonly string StateTextCss = $"{Tailwind.Theme.Typography.BODY_LARGE} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT}";
+    // A button centres its text by default; a cell's content keeps the cell's alignment.
+    private const string CellButtonBaseCss = "min-w-0 w-full truncate cursor-pointer bg-transparent text-inherit [text-align:inherit]";
 
-    public static readonly string FilterInputCss =
-        $"{Tailwind.Theme.Typography.BODY_SMALL} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT} {Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER} " +
-        $"{Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS} bg-white border px-2 py-1 w-full focus:outline-none focus:ring-2 placeholder:text-(--theme-default-five)";
+    public const string CellLinkCss = "min-w-0 w-full truncate text-inherit underline-offset-2 hover:underline";
 
-    public static readonly string DropdownCss =
-        $"{Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG} {Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER} w-64 border rounded-lg shadow-lg z-[9999] p-2";
+    public const string FilterClearCss = "absolute inset-y-0 right-1 my-auto h-6 w-6 inline-flex items-center justify-center rounded-full text-(--theme-default-eight) hover:bg-(--theme-default-two) cursor-pointer";
 
-    public static readonly string MenuItemCss =
-        $"{Tailwind.Theme.Typography.BODY_MEDIUM} {Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT} {Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER} " +
-        "block w-full px-4 py-2.5 text-left rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+    public const string FilterHintCss = "mt-1 text-xs text-(--theme-alert-text)";
 
-    public string CellCss(int rowIndex, int visibleColumn) => _cellCss[rowIndex & 1][visibleColumn];
+    public static readonly string HeaderTextCss = $"{Tailwind.Theme.Typography.LABEL_LARGE} text-(--theme-default-nine)";
 
-    public string SelectCss(int rowIndex) => _selectCss[rowIndex & 1];
+    public static readonly string HeaderButtonHoverCss = "hover:text-(--theme-default-ten)";
 
-    public string ActionsCss(int rowIndex) => _actionsCss[rowIndex & 1];
+    public static readonly string StateTextCss = $"{Tailwind.Theme.Typography.BODY_LARGE} text-(--theme-default-seven)";
+
+    public static readonly string SummaryTextCss = $"{Tailwind.Theme.Typography.BODY_MEDIUM} text-(--theme-default-nine)";
+
+    private static readonly string FilterControlCss =
+        $"{Tailwind.Theme.Typography.BODY_SMALL} text-(--theme-default-nine) bg-white border px-2 py-1 w-full focus:ring-0 placeholder:text-(--theme-default-five)";
+
+    public string CellCss(int rowIndex, int visibleColumn, bool selected) => _cellCss[State(rowIndex, selected)][visibleColumn];
+
+    public string SelectCss(int rowIndex, bool selected) => _selectCss[State(rowIndex, selected)];
+
+    public string ActionsCss(int rowIndex, bool selected) => _actionsCss[State(rowIndex, selected)];
+
+    public string HeaderCss(int visibleColumn) => _headerCss[visibleColumn];
+
+    /// <summary>A filter text box: alert border while its text can't be read, numbers right-aligned, room for the clear button.</summary>
+    public static string FilterInputCss(MaviGridColumn column, bool invalid) =>
+        $"{FilterControlCss} pr-8 {(invalid ? "border-(--theme-alert-text)" : "border-(--theme-default-three)")}{(IsNumeric(column) ? " text-right" : string.Empty)}";
+
+    public static readonly string FilterSelectCss = $"{FilterControlCss} border-(--theme-default-three) cursor-pointer";
+
+    /// <summary>A cell's content as a button, for grids with a cell click handler. Navigational cells underline on hover, like links.</summary>
+    public static string CellButtonCss(MaviGridColumn column) =>
+        column.CellBehavior == MaviGridColumnCellBehavior.Navigational ? $"{CellButtonBaseCss} underline-offset-2 hover:underline" : CellButtonBaseCss;
+
+    public static bool IsNumeric(MaviGridColumn column) => column.PropertyType is MaviGridPropertyType.Int or MaviGridPropertyType.Decimal;
 
     public static MaviGridLayout Create(IReadOnlyList<MaviGridColumn> columns, IReadOnlySet<string> hidden, MaviGridParameters parameters, bool accessDenied)
     {
@@ -111,8 +151,10 @@ internal sealed class MaviGridLayout
         return new MaviGridLayout(visible, parameters, accessDenied);
     }
 
+    private static int State(int rowIndex, bool selected) => selected ? SELECTED : rowIndex & 1;
+
     /// <summary>
-    /// One track per rendered column: the visible data columns, the select column, the actions column. Stretching
+    /// One track per rendered column: the select column, the visible data columns, the actions column. Stretching
     /// columns share the free width by weight; when none is visible, the actions column takes it.
     /// </summary>
     private static string Tracks(IReadOnlyList<MaviGridColumn> visible, IReadOnlyDictionary<string, int>? overrides, bool showSelect)
@@ -121,6 +163,11 @@ internal sealed class MaviGridLayout
         var tracks = new List<string>(visible.Count + 2);
         var anyStretch = false;
 
+        if (showSelect)
+        {
+            tracks.Add("min-content");
+        }
+
         foreach (var column in visible)
         {
             var weight = overrides is null ? column.StretchWeight : overrides.GetValueOrDefault(column.Key);
@@ -128,15 +175,13 @@ internal sealed class MaviGridLayout
             tracks.Add(weight > 0 ? $"minmax(min-content, {weight.ToString(CultureInfo.InvariantCulture)}fr)" : fixedTrack);
         }
 
-        if (showSelect)
-        {
-            tracks.Add(fixedTrack);
-        }
-
         tracks.Add(anyStretch ? "min-content" : "minmax(min-content, 1fr)");
         return string.Join(' ', tracks);
     }
 
-    private static string CellExtra(MaviGridColumn column) =>
-        column.CellBehavior == MaviGridColumnCellBehavior.Navigational ? "justify-start cursor-pointer font-semibold" : "justify-start";
+    private static string CellExtra(MaviGridColumn column)
+    {
+        var alignment = IsNumeric(column) ? "justify-end text-right tabular-nums" : "justify-start text-left";
+        return column.CellBehavior == MaviGridColumnCellBehavior.Navigational ? $"{alignment} font-semibold" : alignment;
+    }
 }

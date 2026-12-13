@@ -38,10 +38,10 @@
     <DocCode Caption="While prerendering" Code="@DocSnippets.Prerender" />
 
     <ul class="@DocStyles.Body list-disc pl-6 mt-4 space-y-1">
-        <li>Without <code>NoDataContent</code>, the empty state shows <code>NoDataAvailableTitle</code> and a button that clears the filters and loads again.</li>
-        <li>Without <code>FetchErrorContent</code>, the error state shows <code>FetchErrorTitle</code> and a Retry button.</li>
-        <li>A denied grid keeps its headers and header menu, but has no filters, selection column or pager.</li>
-        <li>While a fetch runs the grid shows a spinner over the current rows.</li>
+        <li>Without <code>NoDataContent</code>, the empty state shows <code>NoDataAvailableTitle</code> and a Reload button, or, when filters are applied, "No rows match the filters" and a Clear filters button. The headers, the filters, the toolbar and the page size stay.</li>
+        <li>Without <code>FetchErrorContent</code>, the error state shows <code>FetchErrorTitle</code> and a Try again button, under the headers and filters when the grid has shown a page before.</li>
+        <li>A denied grid keeps its headers and its toolbar with the grid menu, but has no filters, selection column or pager.</li>
+        <li>A fetch that takes longer than <code>LoadingIndicatorDelayMilliseconds</code> (200 ms) shows a spinner while the first page loads, and a thin progress bar above the rows after that.</li>
     </ul>
 </DocSection>
 

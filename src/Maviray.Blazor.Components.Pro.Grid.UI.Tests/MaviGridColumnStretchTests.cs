@@ -73,11 +73,11 @@ public class MaviGridColumnStretchTests : MaviGridTestContext
     }
 
     [Fact]
-    public void SelectColumn_HasItsTrack_BeforeTheActionsColumn()
+    public void SelectColumn_HasItsTrack_BeforeTheDataColumns()
     {
         var grid = RenderGrid(FetchOf(GridPages.Stretched(("Name", 1))).Invoke, With(select: true));
 
-        Assert.Equal($"{Fixed} minmax(min-content, 1fr) {Fixed} {Fixed} min-content", Tracks(grid));
+        Assert.Equal($"min-content {Fixed} minmax(min-content, 1fr) {Fixed} min-content", Tracks(grid));
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class MaviGridColumnStretchTests : MaviGridTestContext
         var fetch = new RecordingFetch((q, _) => GridPages.PageWith(columns, q, 30, [.. Enumerable.Range((q.PageNumber - 1) * q.PageSize + 1, q.PageSize)]));
         var grid = RenderGrid(fetch.Invoke);
 
-        grid.Find("[data-page-next] button").Click();
+        grid.Find(NextPageButton).Click();
 
         Assert.Equal(2, fetch.Queries.Count);
         Assert.Equal($"{Fixed} minmax(min-content, 1fr) {Fixed} min-content", Tracks(grid));

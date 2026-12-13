@@ -1,5 +1,5 @@
-<DocSection Anchor="main-menu" Number="5" Title="Header menu"
-            Summary="Grid-wide actions (export, add, refresh) go in the ⋯ menu at the top right of the header. ConstructMainContextMenu builds it; OnMainContextMenuButtonClick reports the item clicked.">
+<DocSection Anchor="main-menu" Number="5" Title="Grid menu"
+            Summary="Grid-wide actions (export, add, refresh) go in the ⋯ menu at the right of the toolbar. ConstructMainContextMenu builds it; OnMainContextMenuButtonClick reports the item chosen.">
 
     <div class="@DocStyles.Demo">
         <MaviGrid @ref="_grid" TKey="int" FetchData="FetchPageAsync" Parameters="_parameters"
@@ -13,7 +13,8 @@
     <p class="@DocStyles.Body mt-4">
         The menu is built when the grid starts and again on <code>RefreshAsync()</code>, so it can depend on the user or
         the data. Return no items and the menu button disappears. A failure in your builder is yours: the grid doesn't
-        catch it.
+        catch it. The menu works with the keyboard: Enter or the arrow keys open it, the arrows move between items, and
+        Escape closes it. Name its button with <code>GridMenuTitle</code>.
     </p>
 </DocSection>
 
