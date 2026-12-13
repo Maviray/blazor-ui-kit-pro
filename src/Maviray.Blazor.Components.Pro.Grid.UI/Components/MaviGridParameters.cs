@@ -1,16 +1,22 @@
-﻿using Maviray.Blazor.Components.Core.Models.Tables;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Core.Models.Tables;
 
 namespace Maviray.Blazor.Components.Pro.Grid.UI.Components;
 
 /// <summary>
 /// Appearance and behaviour of a <see cref="MaviGrid{TKey}"/>. The initial sort (<see cref="SortColumnKey"/> with
-/// <see cref="TableParameters.SortOrder"/>) and <see cref="PageSize"/> apply when the grid starts; after that the
-/// user's choices win.
+/// <see cref="SortOrder"/>) and <see cref="PageSize"/> apply when the grid starts; after that the user's choices win.
 /// </summary>
 public sealed class MaviGridParameters : TableParameters
 {
     /// <summary>Column the first page is sorted by; <see langword="null"/> uses the data source's default order.</summary>
     public string? SortColumnKey { get; set; }
+
+    /// <summary>Direction of the first sort.</summary>
+    public SortOrder SortOrder { get; set; } = SortOrder.Ascending;
+
+    /// <summary>Adds a checkbox column; read the selection with the grid's <c>SelectedKeys</c>.</summary>
+    public bool DisplaySelectColumn { get; set; }
 
     /// <summary>Rows per page when the grid starts.</summary>
     public int PageSize { get; set; } = 10;

@@ -61,9 +61,10 @@ internal static class DocReference
         new("FetchErrorTitle", "string?", "\"Data could not be loaded\"", "Text of the fetch-error state."),
         new("RowsPerPageText", "string", "\"Rows per page\"", "Label before the page size selector."),
         new("SelectNumberOfRowsToDisplayText", "string", "\"Select number of rows to display\"", "Tooltip of the page size selector."),
-        new("GoToPreviousPageText", "string", "\"Go to previous page\"", "Tooltip of the previous-page button."),
-        new("GoToNextPageText", "string", "\"Go to next page\"", "Tooltip of the next-page button."),
-        new("PaginationHorizontalAlignment, BackdropOpacity, ZIndex", "—", "Right, Lighten, Forty", "Inherited from TableParameters; not used by MaviGrid.")
+        new("GoToPreviousPageText", "string", "\"Previous page\"", "Tooltip of the previous-page button."),
+        new("GoToNextPageText", "string", "\"Next page\"", "Tooltip of the next-page button."),
+        new("GoToFirstPageText, GoToLastPageText", "string", "\"First page\", \"Last page\"", "Inherited from TableParameters; not used by MaviGrid, which has no first- or last-page button."),
+        new("PaginationHorizontalAlignment, BackdropOpacity, ZIndex", "—", "Right, Lighten, Fifty", "Inherited from TableParameters; not used by MaviGrid.")
     ];
 
     public static readonly DocRow[] FetchOptions =

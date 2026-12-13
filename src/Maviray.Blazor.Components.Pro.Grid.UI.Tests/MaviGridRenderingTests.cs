@@ -87,7 +87,7 @@ public class MaviGridRenderingTests : MaviGridTestContext
         Assert.NotNull(grid.Find("[data-page-next] .lni-chevron-right"));
         Assert.Empty(grid.FindAll("[data-pager] .lni-flip-x"));
         // Free LineIcons 5.0 has no lni-chevron-right glyph: the button must still say what it does.
-        Assert.Equal("Go to next page", grid.Find("[data-page-next] [title]").GetAttribute("title"));
+        Assert.Equal("Next page", grid.Find("[data-page-next] [title]").GetAttribute("title"));
     }
 
     [Fact]
