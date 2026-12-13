@@ -74,6 +74,23 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
     }
 
     [Fact]
+    public void NoRowsWithTextTheColumnCannotRead_SayNoRowsMatch_AndOfferToClearTheFilters()
+    {
+        var grid = RenderGrid(new RecordingFetch((q, _) => GridPages.PageOf(q, 0)).Invoke, Filterable());
+
+        // "abc" is never applied to an Int column (D17), but the empty state follows what the filter boxes show.
+        grid.Find("input[data-filter-key='Id']").Input("abc");
+
+        Assert.Contains("No rows match the filters", grid.Find("[data-grid-state='no-data']").TextContent);
+        Assert.Equal("No rows match the filters", grid.Find("[data-grid-status]").TextContent.Trim());
+
+        grid.Find("[data-grid-state='no-data'] button").Click();
+
+        Assert.Null(grid.Find("input[data-filter-key='Id']").GetAttribute("aria-invalid"));
+        Assert.Contains(new MaviGridParameters().NoDataAvailableTitle!, grid.Find("[data-grid-state='no-data']").TextContent);
+    }
+
+    [Fact]
     public void ClearFiltersInTheToolbar_ShowsWhileAFilterHasText()
     {
         var fetch = new RecordingFetch(1);
