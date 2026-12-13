@@ -38,6 +38,15 @@ public class MaviGridFetchStateTests : MaviGridTestContext
     }
 
     [Fact]
+    public void FirstPageError_IsNeverWiderThanTheGrid()
+    {
+        var grid = RenderReportingGrid((_, _) => Task.FromException<MaviGridCollection<int>>(new InvalidOperationException("boom")));
+
+        // The grid's root clips what overflows it, so a narrow grid must not get the full 20rem.
+        Assert.Equal("min-width:min(20rem,100%)", grid.Find("[data-grid-state='fetch-error']").GetAttribute("style"));
+    }
+
+    [Fact]
     public void FetchErrorContent_ReplacesTheDefaultText()
     {
         var grid = RenderGrid((_, _) => Task.FromException<MaviGridCollection<int>>(new InvalidOperationException()),
@@ -244,6 +253,16 @@ public class MaviGridFetchStateTests : MaviGridTestContext
             b => b.Add(x => x.PrerenderContent, (RenderFragment)(r => r.AddMarkupContent(0, "<b id=\"loading\">…</b>"))));
 
         Assert.NotNull(grid.Find("[data-grid-state='prerender'] #loading"));
+    }
+
+    [Fact]
+    public void PrerenderPlaceholder_IsNeverWiderThanTheGrid()
+    {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, new MaviGridParameters { FetchWhilePrerendering = false });
+
+        Assert.Equal("min-width:min(20rem,100%)", grid.Find("[data-grid-state='prerender']").GetAttribute("style"));
     }
 
     [Fact]
