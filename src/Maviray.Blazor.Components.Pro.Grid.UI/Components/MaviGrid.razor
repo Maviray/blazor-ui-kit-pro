@@ -48,7 +48,9 @@
 
     @if (_prerenderSkipped)
     {
-        <div data-grid-state="prerender" role="status" aria-live="polite" class="w-full min-h-40 p-4" style="min-width:20rem">
+        @* Before any columns exist, the minimum width keeps a grid that doesn't fill its width from collapsing; capped
+           at 100%, because the root clips whatever is wider than the grid. *@
+        <div data-grid-state="prerender" role="status" aria-live="polite" class="w-full min-h-40 p-4" style="min-width:min(20rem,100%)">
             @if (PrerenderContent is not null)
             {
                 @PrerenderContent
@@ -64,7 +66,7 @@
         @* The first page failed: there are no columns to show the error under. *@
         @if (_fetchError is not null)
         {
-            <div data-grid-state="fetch-error" role="alert" class="@MaviGridLayout.StateCss" style="min-width:20rem">
+            <div data-grid-state="fetch-error" role="alert" class="@MaviGridLayout.StateCss" style="min-width:min(20rem,100%)">
                 @FetchErrorState()
             </div>
         }
