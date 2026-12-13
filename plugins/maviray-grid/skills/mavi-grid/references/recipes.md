@@ -19,7 +19,7 @@ Name, Phone, Region).
 
 ## Contents
 
-Sorting, paging, filtering · Row actions · Header menu · Cell clicks · Selection · Look and texts · Column widths ·
+Sorting, paging, filtering · Row actions · Grid menu · Cell clicks · Selection · Look and texts · Column widths ·
 Badges and formatting · Related data · Narrowing rows · States · Access and audit · Fast paging · Your own service · Custom data
 source · The grid model
 
@@ -42,10 +42,12 @@ source · The grid model
 ```
 
 - Only columns with a data item path can be sorted and filtered (see The grid model); others show no button or box.
-- Filters: text contains; numbers, dates, ids equal; booleans and enums match their display text. A date with no time
-  of day, on a date or date-time column, matches that whole day (in UTC for `DateTimeOffset`): `07 Dec 2026` or
-  `2026-12-07` finds every row of 7 December. A value the column can't hold (`abc`, `99999999999` for an `int`) matches
-  no rows. Values reach SQL as parameters.
+- Filters: text contains; numbers, dates, ids equal; booleans and enums are a select (All + options), applied at once.
+  A date with no time of day, on a date or date-time column, matches that whole day (in UTC for `DateTimeOffset`):
+  `07 Dec 2026` or `2026-12-07` finds every row of 7 December. Text a column can't read (`abc` in a number column) is
+  marked with a hint and not sent; a value the column can't hold (`99999999999` for an `int`) matches no rows. Values
+  reach SQL as parameters.
+- A header click sorts ascending, then descending, then returns to the default order.
 
 ## Row actions
 
@@ -75,10 +77,11 @@ public IEnumerable<IMaviRowContextMenuItem<int>> GetContextActions() =>
 }
 ```
 
-`DropDown` (the default) puts the actions in a ⋯ menu per row. Icons are LineIcons 5 classes (`lni lni-…`); the free
-LineIcons 5.0 set has no `lni-chevron-right` (Pro has it, and the grid's next-page button uses it).
+`DropDown` (the default) puts the actions in a ⋯ menu per row, a keyboard-accessible Material menu button named by
+`ContentMenuTitle`. `Icons` shows each action as an icon button: `Icon` is a CSS class of the app's icon set (here
+LineIcons 5, `lni lni-…`), so load that stylesheet.
 
-## Header menu
+## Grid menu
 
 ```razor
 <MaviGrid @ref="_grid" TKey="int" FetchData="FetchPageAsync"
@@ -124,7 +127,16 @@ public string Number { get; set; } = "";
 }
 ```
 
-Without `OnCellClick`, cells register no click handlers.
+Without `OnCellClick`, cells register no click handlers; with it, each cell's content is a button. When a cell only
+opens a page, prefer a real link, which users can open in a new tab:
+
+```razor
+<MaviGrid TKey="int" FetchData="FetchPageAsync" CellHref="CellHref" />
+
+@code {
+    private static string? CellHref(int key, string column) => column == "Number" ? $"/orders/{key}" : null;
+}
+```
 
 ## Selection
 
@@ -147,7 +159,9 @@ Without `OnCellClick`, cells register no click handlers.
 ```
 
 `_grid.SetColumnVisible("Notes", false)` hides a column; `HiddenColumnKeys` lists hidden ones. Users can do the same
-with the column dialog (sliders button in the pager).
+with the Columns button in the toolbar. Hiding a column clears its filter, and its sort if the rows were sorted by it.
+To keep the user's choice, save it in `OnHiddenColumnKeysChanged` and pass it back in `InitialHiddenColumnKeys`. The
+header checkbox selects the page's rows, and the toolbar counts the selection and can clear it.
 
 ## Look and texts
 
@@ -159,10 +173,13 @@ private readonly MaviGridParameters _parameters = new()
     MaxCellCharsToDisplay = 40,                 // "..." after 40 chars; tooltip has the full text
     RowsPerPageText = "Zeilen pro Seite",
     SelectNumberOfRowsToDisplayText = "Anzahl der Zeilen",
+    GoToFirstPageText = "Erste Seite",
     GoToPreviousPageText = "Zurück",
     GoToNextPageText = "Weiter",
+    GoToLastPageText = "Letzte Seite",
     FilterPlaceholderText = "Suchen...",
     ContentMenuTitle = "Aktionen",
+    GridMenuTitle = "Weitere Optionen",
     NoDataAvailableTitle = "Keine Daten",
     AccessDeniedTitle = "Kein Zugriff",
     FetchErrorTitle = "Daten konnten nicht geladen werden"
@@ -170,6 +187,8 @@ private readonly MaviGridParameters _parameters = new()
 ```
 
 `Class` and `Style` on `<MaviGrid>` style its outer element. Use the `material-css-styling` skill for classes.
+`MaxHeight = "32rem"` keeps the header row on screen while the rows scroll. `Title` on `<MaviGrid>` names the table for
+screen readers.
 
 ## Column widths
 
@@ -293,9 +312,11 @@ public sealed class SoftDeleteFilter : IGridGlobalFilterProvider
 }
 ```
 
-- Defaults: empty state with `NoDataAvailableTitle` and a clear-filters button; error state with `FetchErrorTitle`
-  and Retry; denied state with the policy's message or `AccessDeniedTitle` (headers and ⋯ menu kept, no filters,
-  selection or pager); a spinner over the rows while fetching.
+- Defaults: empty state with `NoDataAvailableTitle` and Reload, or "No rows match the filters" and Clear filters;
+  error state with `FetchErrorTitle` and Try again; denied state with the policy's message or `AccessDeniedTitle`
+  (headers and toolbar kept, no filters, selection or pager). Headers, filters, toolbar and page size stay in the
+  empty and error states. A fetch slower than `LoadingIndicatorDelayMilliseconds` (200) shows a spinner on the first
+  page and a thin progress bar after that.
 - Loading placeholder instead of a prerender query: `FetchWhilePrerendering = false` plus `<PrerenderContent>`.
 
 ## Access and audit

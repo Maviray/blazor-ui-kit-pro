@@ -27,42 +27,44 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `TKey` | type parameter | — | Row key type (`int`, `long`, `Guid`, `string`, …), `IEquatable<TKey>`. Always set it: `TKey="int"`. |
 | `FetchData` | `Func<MaviGridQuery, CancellationToken, Task<MaviGridCollection<TKey>>>` | required | Loads one page. Called at start, on every page / size / sort / filter change, and on `RefreshAsync()`. Pass the token on. |
 | `Parameters` | `MaviGridParameters` | `new()` | Look and behaviour (below). Initial sort and page size apply once; then the user's choices win. |
-| `ConstructMainContextMenu` | `Func<Task<IEnumerable<IMaviContextMenuItem>>>?` | `null` | Builds the ⋯ header menu; called at start and on `RefreshAsync()`. No items, no button. |
-| `OnMainContextMenuButtonClick` | `EventCallback<IMaviContextMenuItem>` | — | A header menu item was clicked. |
-| `OnRowContextMenuClick` | `EventCallback<IMaviRowContextMenuItem<TKey>>` | — | A row action was clicked; its `Key` is the row key. |
-| `OnCellClick` | `EventCallback<CellClickParameters<TKey>>` | — | A cell was clicked. Cells handle clicks only when this is set. |
+| `ConstructMainContextMenu` | `Func<Task<IEnumerable<IMaviContextMenuItem>>>?` | `null` | Builds the ⋯ grid menu in the toolbar; called at start and on `RefreshAsync()`. No items, no button. |
+| `OnMainContextMenuButtonClick` | `EventCallback<IMaviContextMenuItem>` | — | A grid menu item was chosen. |
+| `OnRowContextMenuClick` | `EventCallback<IMaviRowContextMenuItem<TKey>>` | — | A row action was chosen; its `Key` is the row key. |
+| `OnCellClick` | `EventCallback<CellClickParameters<TKey>>` | — | A cell was clicked. Cells handle clicks only when this is set; each cell's content is then a button. |
+| `CellHref` | `Func<TKey, string, string?>?` | `null` | Row key, column key → address. A cell with an address is a link (new tab with Ctrl or a middle click) and doesn't raise `OnCellClick`. |
+| `InitialHiddenColumnKeys` | `IReadOnlyCollection<string>?` | `null` | Columns hidden at start, e.g. a saved choice. Read once; doesn't change the initial sort. |
+| `OnHiddenColumnKeysChanged` | `EventCallback<IReadOnlyCollection<string>>` | — | The hidden columns changed (Columns dialog or `SetColumnVisible`); save them to restore the choice. |
 | `OnFetchError` | `EventCallback<Exception>` | — | `FetchData` threw (not for fetches the grid cancelled). |
 | `NoDataContent` | `RenderFragment?` | `null` | Replaces the empty state. |
 | `AccessDeniedContent` | `RenderFragment?` | `null` | Replaces the access-denied message. |
-| `FetchErrorContent` | `RenderFragment?` | `null` | Replaces the fetch-error message and Retry button. |
+| `FetchErrorContent` | `RenderFragment?` | `null` | Replaces the fetch-error message and its Try again button. |
 | `PrerenderContent` | `RenderFragment?` | `null` | Shown while prerendering when `FetchWhilePrerendering` is false (default: skeleton). |
 | `PrerenderedPageKey` | `string?` | `null` | Unique per grid on a page: the prerendered page is carried into the interactive grid, which doesn't fetch it again. |
 | `Id`, `Class`, `Style` | `string?` | generated / `null` | Id, extra classes and style of the grid's container. |
-| `Title` | `string?` | `null` | Inherited; not used by MaviGrid. |
+| `Title` | `string?` | `null` | The table's accessible name (`"Table"` when `null`). |
 
 ## `MaviGrid<TKey>` methods and properties (through `@ref`)
 
 | Member | Type | Description |
 |---|---|---|
-| `RefreshAsync()` | `Task` | Fetch the current page again with a fresh count; rebuild the header menu. Call after data or access changes. |
+| `RefreshAsync()` | `Task` | Fetch the current page again with a fresh count; rebuild the grid menu. Call after data or access changes. |
 | `ClearSelection()` | `void` | Unselect every row. |
-| `SetColumnVisible(string columnKey, bool visible)` | `void` | Hide or show a column (as the user's column dialog does). |
+| `SetColumnVisible(string columnKey, bool visible)` | `void` | Hide or show a column (as the user's Columns dialog does). Hiding clears the column's filter, and its sort if the rows were sorted by it; then page 1 is fetched again. |
 | `SelectedKeys` | `IReadOnlyCollection<TKey>` | Selected row keys, kept across pages. |
 | `HiddenColumnKeys` | `IReadOnlyCollection<string>` | Columns hidden by the user or `SetColumnVisible`. |
-| `HandleOutsideClick(string)` | `void` | JS callback that closes menus; not for app code. |
 
 ## `MaviGridParameters`
 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `SortColumnKey` | `string?` | `null` | Column of the first sort (the model property name); `null`: primary key order. |
-| `SortOrder` | `SortOrder` | `Ascending` | Direction of the first sort. |
+| `SortOrder` | `SortOrder` | `Ascending` | Direction of the first sort. Header clicks cycle ascending → descending → default order. |
 | `PageSize` | `int` | `10` | Rows per page at start; capped by `MaxPageSize`. |
 | `PageSizeOptions` | `IReadOnlyList<int>` | `[10, 25, 50, 100]` | Sizes offered in the pager. |
-| `EnableFilters` | `bool` | `false` | Filter box under each filterable column. |
+| `EnableFilters` | `bool` | `false` | A filter under each filterable column: a text box, or a select (All, options) for bool and enum columns, applied at once. Text a column can't read is marked (`aria-invalid`, hint) and not applied. |
 | `FilterDebounceMilliseconds` | `int` | `400` | Pause after typing before fetching. |
-| `FilterPlaceholderText` | `string` | `"Search..."` | Filter box placeholder. |
-| `DisplaySelectColumn` | `bool` | `false` | Checkbox column; read `SelectedKeys`. |
+| `FilterPlaceholderText` | `string` | `"Search..."` | Placeholder of string filter boxes; the others say `Equals...`. |
+| `DisplaySelectColumn` | `bool` | `false` | Checkbox column, first, with a header checkbox that selects the page; read `SelectedKeys`. |
 | `TableRowContextMenuDisplayStyle` | `TableRowContextMenuDisplayStyle` | `DropDown` | Row actions in a ⋯ drop-down or as `Icons`. |
 | `Striped` | `bool` | `false` | Alternating row background. |
 | `Condensed` | `bool` | `false` | Tighter cells, smaller text. |
@@ -70,13 +72,16 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `FetchWhilePrerendering` | `bool` | `true` | `false`: placeholder while prerendering, one fetch once interactive. |
 | `StretchColumns` | `IReadOnlyDictionary<string, int>?` | `null` | Column key → weight: these columns share the free width, replacing the model's `[GridStretch]` marks. `{}`: none stretch. Keys use the dictionary's comparer; unknown keys are ignored; weights ≥ 1 (else `ArgumentOutOfRangeException`). Assign a new dictionary to change it. |
 | `FillWidth` | `bool` | `true` | Fill the parent's width; `false`: shrink to the columns (stretching then has no visible effect). |
-| `ContentMenuTitle` | `string` | `"Actions"` | Tooltip of the ⋯ buttons. |
+| `ContentMenuTitle` | `string` | `"Actions"` | Name of the rows' ⋯ menu buttons. |
+| `GridMenuTitle` | `string` | `"More options"` | Name of the grid menu's ⋯ button in the toolbar. |
+| `MaxHeight` | `string?` | `null` | CSS length (e.g. `32rem`): the rows scroll inside it and the header row sticks. |
+| `LoadingIndicatorDelayMilliseconds` | `int` | `200` | A fetch must run this long before the spinner (first page) or progress bar (later pages) shows; 0: at once. |
 | `NoDataAvailableTitle` | `string` | `"No data available to display"` | Empty state text. |
 | `AccessDeniedTitle` | `string?` | `"You do not have access to this data"` | Denied text when the policy gives none. |
 | `FetchErrorTitle` | `string?` | `"Data could not be loaded"` | Error state text. |
 | `RowsPerPageText` | `string` | `"Rows per page"` | Label before the page size selector. |
 | `SelectNumberOfRowsToDisplayText` | `string` | `"Select number of rows to display"` | Page size selector tooltip. |
-| `GoToPreviousPageText`, `GoToNextPageText` | `string` | `"Go to previous page"`, `"Go to next page"` | Pager button tooltips. |
+| `GoToFirstPageText`, `GoToPreviousPageText`, `GoToNextPageText`, `GoToLastPageText` | `string` | `"First page"`, `"Previous page"`, `"Next page"`, `"Last page"` | Names of the pager buttons. |
 | `PaginationHorizontalAlignment`, `BackdropOpacity`, `ZIndex` | — | — | Inherited from `TableParameters`; not used by MaviGrid. |
 
 ## `GridFetchOptions<TDataItem, TModel>` (passed to `BuildPageAsync`; create once per grid)
@@ -156,8 +161,8 @@ Build it with `IGridDataFactory.BuildPageAsync` or `GridPageBuilder`; don't asse
 | Type | Members |
 |---|---|
 | `CellClickParameters<TKey>` | `RowKey`, `ColumnKey`, `CellBehavior` |
-| `MaviContextMenuItem` (`IMaviContextMenuItem`) | `Key`, `Title`, `Css`, `Disabled` |
-| `MaviRowContextMenuItem<TKey>` (`IMaviRowContextMenuItem<TKey>`) | `Key` (row key), `Title`, `Icon` (LineIcons class), `Disabled`, `ElementVariant`, `ThemeColorScheme`, `ElementSize` |
+| `MaviContextMenuItem` (`IMaviContextMenuItem`) | `Key`, `Title`, `Css`, `Disabled` (shown, focusable, does nothing) |
+| `MaviRowContextMenuItem<TKey>` (`IMaviRowContextMenuItem<TKey>`) | `Key` (row key), `Title`, `Icon` (a CSS icon class, used with `Icons` display), `Disabled`, `ElementVariant`, `ThemeColorScheme`, `ElementSize` |
 
 ## Access and audit
 

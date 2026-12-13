@@ -44,7 +44,7 @@ internal static class DocSnippets
             ...
             <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Pro.Grid.UI/css/maviray.grid.min.css" />
             <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Material/css/maviray.material.min.css" />
-            <link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />   <!-- free set: no next-page arrow; LineIcons Pro has it -->
+            <link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />   <!-- only for row action icons such as "lni lni-pencil-1" -->
             <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
             <HeadOutlet @rendermode="InteractiveServer" />
         </head>
@@ -163,7 +163,7 @@ internal static class DocSnippets
         }
         """;
 
-    // 5. Header menu
+    // 5. Grid menu
 
     public const string MainMenu = """
         <MaviGrid @ref="_grid" TKey="int" FetchData="FetchPageAsync"

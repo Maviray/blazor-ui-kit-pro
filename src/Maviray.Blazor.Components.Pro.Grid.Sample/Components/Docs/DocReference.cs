@@ -11,30 +11,32 @@ internal static class DocReference
         new("TKey", "type parameter", "—", "Type of the row key (int, long, Guid, string, …); must implement IEquatable<TKey>. Always set it explicitly: TKey=\"int\"."),
         new("FetchData", "Func<MaviGridQuery, CancellationToken, Task<MaviGridCollection<TKey>>>", "required", "Loads one page. Called when the grid starts and on every page, page size, sort and filter change, and on RefreshAsync(). Pass the token on: the grid cancels a fetch it no longer needs."),
         new("Parameters", "MaviGridParameters", "new()", "Look and behaviour (see 1.3). The initial sort and page size apply once; after that the user's choices win."),
-        new("ConstructMainContextMenu", "Func<Task<IEnumerable<IMaviContextMenuItem>>>?", "null", "Builds the ⋯ menu in the header. Called when the grid starts and on RefreshAsync(). No items, no menu button."),
-        new("OnMainContextMenuButtonClick", "EventCallback<IMaviContextMenuItem>", "—", "A header menu item was clicked."),
-        new("OnRowContextMenuClick", "EventCallback<IMaviRowContextMenuItem<TKey>>", "—", "A row action was clicked. The item's Key is the row's key."),
-        new("OnCellClick", "EventCallback<CellClickParameters<TKey>>", "—", "A cell was clicked: row key, column key and the column's cell behaviour. Cells only handle clicks when this is set."),
+        new("ConstructMainContextMenu", "Func<Task<IEnumerable<IMaviContextMenuItem>>>?", "null", "Builds the ⋯ grid menu in the toolbar. Called when the grid starts and on RefreshAsync(). No items, no menu button."),
+        new("OnMainContextMenuButtonClick", "EventCallback<IMaviContextMenuItem>", "—", "A grid menu item was chosen."),
+        new("OnRowContextMenuClick", "EventCallback<IMaviRowContextMenuItem<TKey>>", "—", "A row action was chosen. The item's Key is the row's key."),
+        new("OnCellClick", "EventCallback<CellClickParameters<TKey>>", "—", "A cell was clicked: row key, column key and the column's cell behaviour. Cells only handle clicks when this is set, and each cell's content is then a button, so the keyboard reaches it."),
+        new("CellHref", "Func<TKey, string, string?>?", "null", "Row key and column key to an address. A cell with an address is a link: it opens in a new tab with Ctrl or a middle click, and doesn't raise OnCellClick."),
+        new("InitialHiddenColumnKeys", "IReadOnlyCollection<string>?", "null", "Columns hidden when the grid starts, for example a choice you saved. Read once."),
+        new("OnHiddenColumnKeysChanged", "EventCallback<IReadOnlyCollection<string>>", "—", "The hidden columns changed, in the Columns dialog or through SetColumnVisible. Save them to restore the user's choice."),
         new("OnFetchError", "EventCallback<Exception>", "—", "FetchData threw. Not raised for fetches the grid cancelled itself."),
-        new("NoDataContent", "RenderFragment?", "null", "Replaces the built-in empty state (its text and the clear-filters button)."),
+        new("NoDataContent", "RenderFragment?", "null", "Replaces the built-in empty state (its text and its Clear filters or Reload button)."),
         new("AccessDeniedContent", "RenderFragment?", "null", "Replaces the access-denied message."),
-        new("FetchErrorContent", "RenderFragment?", "null", "Replaces the fetch-error message and its Retry button."),
+        new("FetchErrorContent", "RenderFragment?", "null", "Replaces the fetch-error message and its Try again button."),
         new("PrerenderContent", "RenderFragment?", "null", "Shown while prerendering when FetchWhilePrerendering is false. Default: skeleton lines."),
         new("PrerenderedPageKey", "string?", "null", "When set (unique among the grids on a page), the page fetched while prerendering is carried into the interactive grid, which then doesn't fetch it again."),
         new("Id", "string?", "generated", "Id of the grid's container element; also prefixes the menu ids."),
         new("Class", "string?", "null", "Extra CSS classes on the grid's container."),
         new("Style", "string?", "null", "Extra inline style on the grid's container."),
-        new("Title", "string?", "null", "Inherited from MaviComponentBase; not used by MaviGrid.")
+        new("Title", "string?", "null", "The table's accessible name, read by screen readers. null: \"Table\".")
     ];
 
     public static readonly DocRow[] ComponentMembers =
     [
-        new("RefreshAsync()", "Task", "", "Fetches the current page again, counting the rows afresh, and rebuilds the header menu. Call it after you change data, or when the user's access changes."),
+        new("RefreshAsync()", "Task", "", "Fetches the current page again, counting the rows afresh, and rebuilds the grid menu. Call it after you change data, or when the user's access changes."),
         new("ClearSelection()", "void", "", "Unselects every row."),
-        new("SetColumnVisible(string columnKey, bool visible)", "void", "", "Hides or shows a column, as the user can in the column dialog."),
+        new("SetColumnVisible(string columnKey, bool visible)", "void", "", "Hides or shows a column, as the user can in the Columns dialog. Hiding a column clears its filter, and its sort if the rows were sorted by it."),
         new("SelectedKeys", "IReadOnlyCollection<TKey>", "", "Keys of the selected rows. Kept across pages."),
         new("HiddenColumnKeys", "IReadOnlyCollection<string>", "", "Keys of the columns hidden by the user or by SetColumnVisible. Kept across pages."),
-        new("HandleOutsideClick(string clickedMenuId)", "void", "", "Called by the outside-click script to close open menus. Infrastructure; not for app code."),
         new("DisposeAsync()", "ValueTask", "", "Called by Blazor when the grid leaves the page: cancels a running fetch.")
     ];
 
@@ -44,10 +46,10 @@ internal static class DocReference
         new("SortOrder", "SortOrder", "Ascending", "Direction of that first sort."),
         new("PageSize", "int", "10", "Rows per page when the grid starts. The factory caps it at MaxPageSize."),
         new("PageSizeOptions", "IReadOnlyList<int>", "[10, 25, 50, 100]", "Page sizes offered in the pager."),
-        new("EnableFilters", "bool", "false", "Shows a filter box under each column that can be filtered."),
+        new("EnableFilters", "bool", "false", "Shows a filter under each column that can be filtered: a text box, or a select for bool and enum columns. Text a column can't read is marked with a hint and not applied."),
         new("FilterDebounceMilliseconds", "int", "400", "Pause after the user stops typing in a filter before the grid fetches."),
-        new("FilterPlaceholderText", "string", "\"Search...\"", "Placeholder in the filter boxes."),
-        new("DisplaySelectColumn", "bool", "false", "Adds a checkbox column; read the selection with SelectedKeys."),
+        new("FilterPlaceholderText", "string", "\"Search...\"", "Placeholder of the string filter boxes. The other boxes say \"Equals...\"."),
+        new("DisplaySelectColumn", "bool", "false", "Adds a checkbox column before the data columns, with a header checkbox that selects the page; read the selection with SelectedKeys."),
         new("TableRowContextMenuDisplayStyle", "TableRowContextMenuDisplayStyle", "DropDown", "Row actions in a ⋯ drop-down (DropDown) or as icon buttons (Icons)."),
         new("Striped", "bool", "false", "Alternating row background."),
         new("Condensed", "bool", "false", "Tighter cells and smaller text."),
@@ -55,15 +57,17 @@ internal static class DocReference
         new("FetchWhilePrerendering", "bool", "true", "false: a placeholder while prerendering and one fetch once interactive (or keep true and set PrerenderedPageKey)."),
         new("StretchColumns", "IReadOnlyDictionary<string, int>?", "null", "Column key to weight: these columns share the free width and replace the model's [GridStretch] marks. Empty: none stretch. Assign a new dictionary to change it."),
         new("FillWidth", "bool", "true", "The grid fills its parent's width. false: it shrinks to its columns."),
-        new("ContentMenuTitle", "string", "\"Actions\"", "Tooltip of the ⋯ menu buttons."),
+        new("MaxHeight", "string?", "null", "A CSS length, such as 32rem: the rows scroll inside it and the header row stays on top."),
+        new("LoadingIndicatorDelayMilliseconds", "int", "200", "How long a fetch runs before the loading indicator shows, so quick fetches don't flash. 0: at once."),
+        new("ContentMenuTitle", "string", "\"Actions\"", "Name of the rows' ⋯ menu buttons."),
+        new("GridMenuTitle", "string", "\"More options\"", "Name of the grid menu's ⋯ button in the toolbar."),
         new("NoDataAvailableTitle", "string", "\"No data available to display\"", "Text of the empty state."),
         new("AccessDeniedTitle", "string?", "\"You do not have access to this data\"", "Text of the access-denied state when the policy gives no message."),
         new("FetchErrorTitle", "string?", "\"Data could not be loaded\"", "Text of the fetch-error state."),
         new("RowsPerPageText", "string", "\"Rows per page\"", "Label before the page size selector."),
         new("SelectNumberOfRowsToDisplayText", "string", "\"Select number of rows to display\"", "Tooltip of the page size selector."),
-        new("GoToPreviousPageText", "string", "\"Previous page\"", "Tooltip of the previous-page button."),
-        new("GoToNextPageText", "string", "\"Next page\"", "Tooltip of the next-page button."),
-        new("GoToFirstPageText, GoToLastPageText", "string", "\"First page\", \"Last page\"", "Inherited from TableParameters; not used by MaviGrid, which has no first- or last-page button."),
+        new("GoToFirstPageText, GoToPreviousPageText", "string", "\"First page\", \"Previous page\"", "Names of the first-page and previous-page buttons."),
+        new("GoToNextPageText, GoToLastPageText", "string", "\"Next page\", \"Last page\"", "Names of the next-page and last-page buttons."),
         new("PaginationHorizontalAlignment, BackdropOpacity, ZIndex", "—", "Right, Lighten, Fifty", "Inherited from TableParameters; not used by MaviGrid.")
     ];
 
@@ -135,7 +139,7 @@ internal static class DocReference
     public static readonly DocRow[] CallbackTypes =
     [
         new("CellClickParameters<TKey>", "record", "", "RowKey, ColumnKey, CellBehavior."),
-        new("MaviContextMenuItem", "IMaviContextMenuItem", "", "Key, Title, Css, Disabled: a header menu item."),
+        new("MaviContextMenuItem", "IMaviContextMenuItem", "", "Key, Title, Css, Disabled: a grid menu item."),
         new("MaviRowContextMenuItem<TKey>", "IMaviRowContextMenuItem<TKey>", "", "Key (the row key), Title, Icon, Disabled, ElementVariant, ThemeColorScheme, ElementSize: a row action.")
     ];
 
