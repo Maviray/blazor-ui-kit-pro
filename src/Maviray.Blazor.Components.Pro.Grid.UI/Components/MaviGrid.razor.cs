@@ -187,6 +187,10 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
     // The rows match the filters that were applied, as opposed to rows of an unfiltered grid.
     private bool PageIsFiltered => _pageQuery?.Filters.Count > 0;
 
+    // An empty page follows what the filter boxes show: text in any box, even text its column can't read and so never
+    // applied, means "No rows match the filters" with Clear filters rather than "no data" with Reload.
+    private bool FiltersInUse => PageIsFiltered || _filterInput.Count > 0;
+
     private int SelectedOnPage => _page?.Rows.Count(r => _selectedKeys.Contains(r.Key)) ?? 0;
 
     // A property, not an expression: the select-all checkbox binds to it, and an input names its field from the binding.
@@ -866,7 +870,7 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
         if (_page.Rows.Count == 0)
         {
-            return PageIsFiltered ? MaviGridText.NoMatches : Parameters.NoDataAvailableTitle ?? string.Empty;
+            return FiltersInUse ? MaviGridText.NoMatches : Parameters.NoDataAvailableTitle ?? string.Empty;
         }
 
         var text = MaviGridText.RowsStatus(_page.FirstRowNumber, _page.LastRowNumber, _page.TotalRows);
