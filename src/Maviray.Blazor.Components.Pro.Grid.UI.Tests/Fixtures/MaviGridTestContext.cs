@@ -22,6 +22,14 @@ public abstract class MaviGridTestContext : BunitContext
         SetRendererInfo(new RendererInfo("Server", isInteractive: true));
     }
 
+    /// <summary>The pager's buttons, named by the default GoToNextPageText and GoToPreviousPageText.</summary>
+    protected const string NextPageButton = "[data-pager] button[aria-label='Next page']";
+
+    protected const string PreviousPageButton = "[data-pager] button[aria-label='Previous page']";
+
+    /// <summary>The button of the grid menu in the toolbar; its items render only while it is open.</summary>
+    protected const string MainMenuButton = "[data-main-menu-toggle] button[aria-haspopup='menu']";
+
     protected BunitPersistentComponentState PersistentState { get; }
 
     protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;

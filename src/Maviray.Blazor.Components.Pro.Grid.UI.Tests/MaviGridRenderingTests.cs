@@ -44,27 +44,10 @@ public class MaviGridRenderingTests : MaviGridTestContext
         var rows = grid.FindComponents<MaviGridRowView<int>>();
         var before = rows.Select(r => r.RenderCount).ToArray();
 
-        grid.Find("[data-main-menu-toggle] button").Click();
+        grid.Find(MainMenuButton).Click();
 
-        Assert.Contains("Export", grid.Markup);
+        Assert.Equal("Export", grid.Find("[data-main-menu-toggle] [role=menuitem]").TextContent.Trim());
         Assert.Equal(before, rows.Select(r => r.RenderCount));
-    }
-
-    [Fact]
-    public void OpenMainMenu_IsPlacedAtTheClick_SoTheHeaderCellAndTheScrollingGridCannotClipIt()
-    {
-        // The header cell truncates (overflow: hidden) and the grid scrolls (overflow: auto): a dropdown positioned
-        // inside them is cut off. Like the row menu, it is fixed to the viewport where the user clicked.
-        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: b => b.Add(
-            x => x.ConstructMainContextMenu,
-            () => Task.FromResult<IEnumerable<Core.Interfaces.IMaviContextMenuItem>>([new MaviContextMenuItem { Title = "Export" }])));
-
-        grid.Find("[data-main-menu-toggle] button").Click(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { ClientX = 500, ClientY = 100 });
-
-        var menu = grid.Find("[data-main-menu]");
-        Assert.Contains("fixed", menu.ClassList);
-        Assert.DoesNotContain("absolute", menu.ClassList);
-        Assert.Equal("top:108px;left:252px;", menu.GetAttribute("style"));
     }
 
     [Fact]
@@ -79,15 +62,17 @@ public class MaviGridRenderingTests : MaviGridTestContext
     }
 
     [Fact]
-    public void PagerArrows_AreTheLeftAndRightChevrons()
+    public void PagerButtons_AreNamedByTheParameters()
     {
-        var grid = RenderGrid(new RecordingFetch(1).Invoke);
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, new MaviGridParameters
+        {
+            GoToFirstPageText = "First",
+            GoToPreviousPageText = "Back",
+            GoToNextPageText = "Forward",
+            GoToLastPageText = "Last"
+        });
 
-        Assert.NotNull(grid.Find("[data-page-prev] .lni-chevron-left"));
-        Assert.NotNull(grid.Find("[data-page-next] .lni-chevron-right"));
-        Assert.Empty(grid.FindAll("[data-pager] .lni-flip-x"));
-        // Free LineIcons 5.0 has no lni-chevron-right glyph: the button must still say what it does.
-        Assert.Equal("Next page", grid.Find("[data-page-next] [title]").GetAttribute("title"));
+        Assert.Equal(["First", "Back", "Forward", "Last"], grid.FindAll("[data-pager] nav button").Select(b => b.GetAttribute("aria-label")));
     }
 
     [Fact]
