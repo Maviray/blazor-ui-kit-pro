@@ -390,7 +390,17 @@ internal static class DocSnippets
             .AddGlobalFilter<SoftDeleteFilter>();
         """;
 
-    // 12. Empty, error, denied and prerender states
+    // 12. Empty, error, denied, prerender and loading states
+
+    public const string BuiltInEmpty = """
+        <MaviGrid TKey="int" FetchData="FetchPageAsync" Parameters="_parameters" />
+
+        @code {
+            // No NoDataContent: an empty page shows NoDataAvailableTitle and a Reload button. Once any filter box
+            // has text, it shows "No rows match the filters" and a Clear filters button instead.
+            private readonly MaviGridParameters _parameters = new() { EnableFilters = true };
+        }
+        """;
 
     public const string NoData = """
         <MaviGrid TKey="int" FetchData="FetchPageAsync">
@@ -433,6 +443,17 @@ internal static class DocSnippets
             // Don't query while prerendering: show PrerenderContent, then fetch once the page is interactive.
             // (Or keep the prerendered rows with PrerenderedPageKey, section 14.)
             private readonly MaviGridParameters _parameters = new() { FetchWhilePrerendering = false };
+        }
+        """;
+
+    public const string Loading = """
+        <MaviGrid TKey="int" FetchData="FetchPageAsync" Parameters="_parameters" />
+
+        @code {
+            // Nothing to add to the markup. A fetch that runs longer than LoadingIndicatorDelayMilliseconds shows
+            // MaviProgressCircular over the empty grid on the first page, and MaviProgressLinear above the rows
+            // after that. The default, 200, keeps quick fetches from flashing them; 0 shows them at once.
+            private readonly MaviGridParameters _parameters = new() { LoadingIndicatorDelayMilliseconds = 0 };
         }
         """;
 
