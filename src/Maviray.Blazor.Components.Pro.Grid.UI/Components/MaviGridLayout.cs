@@ -137,6 +137,13 @@ internal sealed class MaviGridLayout
 
     public static readonly string SummaryTextCss = $"{Tailwind.Theme.Typography.BODY_MEDIUM} text-(--theme-default-nine)";
 
+    // The grid's Title at the left of the toolbar, in the library's small title style. A long title is cut short with an
+    // ellipsis rather than pushing Columns and the grid menu off the row.
+    public static readonly string ToolbarTitleCss = $"{Tailwind.Theme.Typography.TITLE_SMALL} text-(--theme-default-ten) truncate min-w-0";
+
+    // A short vertical line between the title and the selection count or Clear filters.
+    public const string ToolbarDividerCss = "h-5 w-px shrink-0 mx-1 bg-(--theme-table-border)";
+
     private static readonly string FilterControlCss =
         $"{Tailwind.Theme.Typography.BODY_SMALL} text-(--theme-default-nine) bg-white border px-2 py-1 w-full focus:ring-0 placeholder:text-(--theme-default-five)";
 

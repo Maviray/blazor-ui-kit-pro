@@ -76,7 +76,15 @@
         var sort = ShownSort();
 
         <div data-grid-toolbar class="@MaviGridLayout.ToolbarCss">
-            <div class="flex flex-wrap items-center gap-2 min-h-8">
+            <div class="flex flex-wrap items-center gap-2 min-h-8 min-w-0">
+                @if (!string.IsNullOrWhiteSpace(Title))
+                {
+                    <span data-grid-title class="@MaviGridLayout.ToolbarTitleCss" title="@Title">@Title</span>
+                    @if (_selectedKeys.Count > 0 || _filterInput.Count > 0)
+                    {
+                        <span data-grid-title-divider aria-hidden="true" class="@MaviGridLayout.ToolbarDividerCss"></span>
+                    }
+                }
                 @if (_selectedKeys.Count > 0)
                 {
                     var elsewhere = _selectedKeys.Count - SelectedOnPage;
