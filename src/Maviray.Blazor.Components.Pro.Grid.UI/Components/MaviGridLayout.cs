@@ -115,6 +115,14 @@ internal sealed class MaviGridLayout
 
     public const string ToolbarCss = $"flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b {BorderColorCss} {ToolbarBandCss}";
 
+    // The toolbar's left side: the title, then the selection count and Clear filters.
+    public const string ToolbarStartCss = "flex flex-wrap items-center gap-2 min-h-8";
+
+    // With a title the left side starts from no width and takes the room Columns and the grid menu leave, so a long
+    // title is cut short there. Otherwise the wrapping toolbar would give it the title's full width and push the buttons
+    // onto another row.
+    public const string ToolbarStartWithTitleCss = $"{ToolbarStartCss} flex-1 min-w-0";
+
     // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables, and darken
     // on hover: they sit on the band and on rows that turn default-two on hover, where the lighter tonal hover doesn't show.
     public const string MenuTriggerCss = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-three) active:bg-(--theme-default-four) transition-all duration-200 ease-in-out select-none cursor-pointer";
@@ -136,6 +144,13 @@ internal sealed class MaviGridLayout
     public static readonly string StateTextCss = $"{Tailwind.Theme.Typography.BODY_LARGE} text-(--theme-default-seven)";
 
     public static readonly string SummaryTextCss = $"{Tailwind.Theme.Typography.BODY_MEDIUM} text-(--theme-default-nine)";
+
+    // The grid's Title at the left of the toolbar, in the library's small title style. A long title is cut short with an
+    // ellipsis rather than pushing Columns and the grid menu off the row.
+    public static readonly string ToolbarTitleCss = $"{Tailwind.Theme.Typography.TITLE_SMALL} text-(--theme-default-ten) truncate min-w-0";
+
+    // A short vertical line between the title and the selection count or Clear filters.
+    public const string ToolbarDividerCss = "h-5 w-px shrink-0 mx-1 bg-(--theme-table-border)";
 
     private static readonly string FilterControlCss =
         $"{Tailwind.Theme.Typography.BODY_SMALL} text-(--theme-default-nine) bg-white border px-2 py-1 w-full focus:ring-0 placeholder:text-(--theme-default-five)";

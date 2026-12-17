@@ -244,7 +244,7 @@ internal static class DocSnippets
     // 8. Look and texts
 
     public const string Appearance = """
-        <MaviGrid TKey="int" FetchData="FetchPageAsync" Parameters="_parameters" />
+        <MaviGrid TKey="int" Title="Items" FetchData="FetchPageAsync" Parameters="_parameters" />
 
         @code {
             private readonly MaviGridParameters _parameters = new()

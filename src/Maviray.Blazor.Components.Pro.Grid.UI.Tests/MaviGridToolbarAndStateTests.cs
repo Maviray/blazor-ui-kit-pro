@@ -147,4 +147,91 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
         Assert.Empty(grid.FindAll("[data-grid-toolbar]"));
         Assert.Empty(grid.FindAll("[data-grid-body]"));
     }
+
+    private static Action<ComponentParameterCollectionBuilder<MaviGrid<int>>> Titled(string? title) => b => b.Add(x => x.Title, title);
+
+    [Fact]
+    public void Title_ShowsAtTheLeftOfTheToolbar()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        var title = grid.Find("[data-grid-toolbar] [data-grid-title]");
+        Assert.Equal(("Orders", "Orders"), (title.TextContent.Trim(), title.GetAttribute("title")));
+        Assert.All(["text-sm", "font-semibold", "font-heading", "text-(--theme-default-ten)", "truncate", "min-w-0"],
+            expected => Assert.Contains(expected, title.ClassList));
+        Assert.Equal("Orders", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void Title_LeavesColumnsAndTheGridMenuOnTheFirstRow()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        // The left group starts from no width and takes the room the buttons leave, so a long title is cut short
+        // there: a toolbar that wraps would otherwise give the group the title's full width and push the buttons down.
+        var group = grid.Find("[data-grid-title]").ParentElement!;
+        Assert.All(["flex-1", "min-w-0"], expected => Assert.Contains(expected, group.ClassList));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void NoTitle_LeavesTheToolbarAsBefore(string? title)
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled(title));
+
+        Assert.Empty(grid.FindAll("[data-grid-title]"));
+        Assert.Empty(grid.FindAll("[data-grid-title-divider]"));
+        Assert.Equal("flex flex-wrap items-center gap-2 min-h-8", grid.Find("[data-grid-toolbar] > div").GetAttribute("class"));
+        Assert.Equal("Table", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void TitleAlone_HasNoDivider()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, Filterable(), Titled("Orders"));
+
+        Assert.NotNull(grid.Find("[data-grid-title]"));
+        Assert.Empty(grid.FindAll("[data-grid-title-divider]"));
+    }
+
+    [Fact]
+    public void Divider_SeparatesTheTitleFromTheSelection()
+    {
+        var grid = RenderGrid(new RecordingFetch(1, 2).Invoke, new MaviGridParameters { DisplaySelectColumn = true }, Titled("Orders"));
+
+        grid.Find("[data-row-key='1'] input[type=checkbox]").Change(true);
+
+        var group = grid.Find("[data-grid-title]").ParentElement!.Children;
+        Assert.True(group[0].HasAttribute("data-grid-title"));
+        var divider = group[1];
+        Assert.True(divider.HasAttribute("data-grid-title-divider"));
+        Assert.Equal("true", divider.GetAttribute("aria-hidden"));
+        Assert.All(["w-px", "h-5", "bg-(--theme-table-border)"], expected => Assert.Contains(expected, divider.ClassList));
+        Assert.True(group[2].HasAttribute("data-selection-summary"));
+    }
+
+    [Fact]
+    public void Divider_SeparatesTheTitleFromClearFilters()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, Filterable(), Titled("Orders"));
+
+        grid.Find("input[data-filter-key='Name']").Input("zz");
+
+        var group = grid.Find("[data-grid-title]").ParentElement!.Children;
+        Assert.True(group[0].HasAttribute("data-grid-title"));
+        Assert.True(group[1].HasAttribute("data-grid-title-divider"));
+        Assert.True(group[2].HasAttribute("data-clear-filters"));
+        Assert.Empty(grid.FindAll("[data-selection-summary]"));
+    }
+
+    [Fact]
+    public void ChangedTitle_ShowsTheNewText()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        grid.Render(b => b.Add(x => x.Title, "Invoices"));
+
+        Assert.Equal("Invoices", grid.Find("[data-grid-title]").TextContent.Trim());
+    }
 }

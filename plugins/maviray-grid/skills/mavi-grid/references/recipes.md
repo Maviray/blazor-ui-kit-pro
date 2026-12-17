@@ -187,8 +187,9 @@ private readonly MaviGridParameters _parameters = new()
 ```
 
 `Class` and `Style` on `<MaviGrid>` style its outer element. Use the `material-css-styling` skill for classes.
-`MaxHeight = "32rem"` keeps the header row on screen while the rows scroll. `Title` on `<MaviGrid>` names the table for
-screen readers.
+`MaxHeight = "32rem"` keeps the header row on screen while the rows scroll. `Title` on `<MaviGrid>` is shown at the left
+of the toolbar and names the table for screen readers. When rows are selected or filters are set, the selection count
+and Clear filters follow it after a short divider. A long title ends in "…" and shows in full on hover.
 
 The header (filter row included) and the pager sit on a band: a `--theme-table-header` (`#F7F7F5`) background with
 `--theme-on-table-header` (`#59636E`) text. Column titles are small, uppercase and letter-spaced. The outline and the
