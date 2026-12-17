@@ -71,7 +71,7 @@ public class DbSampleItemOneModel : IGridCollectionModel<DbSampleItemOne, int>
             Icon = "lni lni-alarm-1",
             ThemeColorScheme = ThemeColorScheme.Primary,
             ElementSize = ElementSize.Small,
-            ElementVariant = ElementVariant.Outlined
+            ElementVariant = ElementVariant.Text
         });
 
         items.Add(new MaviRowContextMenuItem<int>()
@@ -81,7 +81,7 @@ public class DbSampleItemOneModel : IGridCollectionModel<DbSampleItemOne, int>
             Icon = "lni lni-align-text-center",
             ThemeColorScheme = ThemeColorScheme.Success,
             ElementSize = ElementSize.Small,
-            ElementVariant = ElementVariant.Outlined
+            ElementVariant = ElementVariant.Text
         });
 
         items.Add(new MaviRowContextMenuItem<int>()
@@ -91,7 +91,7 @@ public class DbSampleItemOneModel : IGridCollectionModel<DbSampleItemOne, int>
             Icon = "lni lni-trash-3",
             ThemeColorScheme = ThemeColorScheme.Alert,
             ElementSize = ElementSize.Small,
-            ElementVariant = ElementVariant.Outlined
+            ElementVariant = ElementVariant.Text
         });
 
         return items;
