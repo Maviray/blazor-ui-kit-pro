@@ -106,6 +106,7 @@ public class OrderGridModel : IGridCollectionModel<Order, int>      // entity, r
 | open an item from a cell | `CellHref` (a link), or `Navigational` column + `OnCellClick` | Cell clicks |
 | checkboxes, hide columns, remember hidden columns, reload | `DisplaySelectColumn`, `@ref` + `SelectedKeys`, `SetColumnVisible`, `InitialHiddenColumnKeys` + `OnHiddenColumnKeysChanged`, `RefreshAsync` | Selection |
 | striped, condensed, translated texts, sticky header | `MaviGridParameters` | Look and texts |
+| header, pager and line colours | theme tokens `--theme-table-header`, `--theme-on-table-header`, `--theme-table-border` | Look and texts |
 | coloured badges, date / bool / enum text | attributes + `GridFetchOptions.CellThemes` | Badges and formatting |
 | columns from related entities, sortable computed columns | `Include`, `GridPropertyPathMap`, `[GridNavProperty]` | Related data |
 | only some rows (this grid / every grid) | `GridFetchOptions.Filter` / `IGridGlobalFilterProvider` | Narrowing rows |

@@ -167,7 +167,12 @@ public partial class MaviGrid<TKey> : IHandleEvent, IAsyncDisposable where TKey 
 
     private string MainMenuId => $"{Id}-menu";
 
-    private string TableName => string.IsNullOrWhiteSpace(Title) ? MaviGridText.DefaultTableName : Title;
+    private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
+
+    // Something follows the title in the toolbar: the selection count, or Clear filters.
+    private bool ToolbarHasStatus => _selectedKeys.Count > 0 || _filterInput.Count > 0;
+
+    private string TableName => HasTitle ? Title! : MaviGridText.DefaultTableName;
 
     private MaviGridLayout Layout
     {

@@ -15,7 +15,7 @@
 }
 
 @* A parameter, not a consumer class: block and inline-block on one element resolve by stylesheet order. *@
-<div data-grid id="@Id" class="@(Parameters.FillWidth ? "block w-full" : "inline-block max-w-full") rounded-xl border border-(--theme-default-two) bg-white text-sm min-h-40 relative overflow-hidden @Class" style="@Style" aria-busy="@(_busy ? "true" : "false")">
+<div data-grid id="@Id" class="@(Parameters.FillWidth ? "block w-full" : "inline-block max-w-full") rounded-xl border @MaviGridLayout.BorderColorCss bg-white text-sm min-h-40 relative overflow-hidden @Class" style="@Style" aria-busy="@(_busy ? "true" : "false")">
     @if (_showLoading && _knownColumns.Count == 0)
     {
         @* The first page: nothing to keep in view yet. *@
@@ -46,6 +46,16 @@
         </MaviDialog>
     }
 
+    @if (_knownColumns.Count == 0 && HasTitle)
+    {
+        @* Before the first page brings the columns, the title shows alone; Columns and the grid menu need the columns. *@
+        <div data-grid-toolbar class="@MaviGridLayout.ToolbarBeforeColumnsCss">
+            <div class="@MaviGridLayout.ToolbarStartWithTitleCss">
+                <span data-grid-title class="@MaviGridLayout.ToolbarTitleCss" title="@Title">@Title</span>
+            </div>
+        </div>
+    }
+
     @if (_prerenderSkipped)
     {
         @* Before any columns exist, the minimum width keeps a grid that doesn't fill its width from collapsing; capped
@@ -74,26 +84,42 @@
     else
     {
         var sort = ShownSort();
+        var startCss = !HasTitle ? MaviGridLayout.ToolbarStartCss
+            : ToolbarHasStatus ? MaviGridLayout.ToolbarStartWithTitleAndStatusCss
+            : MaviGridLayout.ToolbarStartWithTitleCss;
 
-        <div data-grid-toolbar class="@MaviGridLayout.ToolbarCss">
-            <div class="flex flex-wrap items-center gap-2 min-h-8">
-                @if (_selectedKeys.Count > 0)
+        <div data-grid-toolbar class="@(HasTitle ? MaviGridLayout.ToolbarWithTitleCss : MaviGridLayout.ToolbarCss)">
+            <div class="@startCss">
+                @if (HasTitle)
                 {
-                    var elsewhere = _selectedKeys.Count - SelectedOnPage;
-                    var summary = elsewhere > 0
-                        ? $"{MaviGridText.Selected(_selectedKeys.Count)} {MaviGridText.NotOnThisPage(elsewhere)}"
-                        : MaviGridText.Selected(_selectedKeys.Count);
-                    <span data-selection-summary class="@MaviGridLayout.SummaryTextCss">@summary</span>
-                    <MaviButton data-clear-selection Title="@MaviGridText.ClearSelection" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearSelection" />
+                    <span data-grid-title class="@(ToolbarHasStatus ? MaviGridLayout.ToolbarTitleGivingWayCss : MaviGridLayout.ToolbarTitleCss)" title="@Title">@Title</span>
+                    @if (ToolbarHasStatus)
+                    {
+                        <span data-grid-title-divider aria-hidden="true" class="@MaviGridLayout.ToolbarDividerCss"></span>
+                    }
                 }
-                @if (_filterInput.Count > 0)
+                @if (ToolbarHasStatus)
                 {
-                    <MaviButton data-clear-filters Title="@MaviGridText.ClearFilters" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearFiltersAndReloadAsync" />
+                    <div data-grid-toolbar-status class="@MaviGridLayout.ToolbarStatusCss">
+                        @if (_selectedKeys.Count > 0)
+                        {
+                            var elsewhere = _selectedKeys.Count - SelectedOnPage;
+                            var summary = elsewhere > 0
+                                ? $"{MaviGridText.Selected(_selectedKeys.Count)} {MaviGridText.NotOnThisPage(elsewhere)}"
+                                : MaviGridText.Selected(_selectedKeys.Count);
+                            <span data-selection-summary class="@MaviGridLayout.SummaryTextCss">@summary</span>
+                            <MaviButton data-clear-selection Title="@MaviGridText.ClearSelection" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
+                                        ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearSelection" />
+                        }
+                        @if (_filterInput.Count > 0)
+                        {
+                            <MaviButton data-clear-filters Title="@MaviGridText.ClearFilters" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
+                                        ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearFiltersAndReloadAsync" />
+                        }
+                    </div>
                 }
             </div>
-            <div class="flex items-center gap-1 ml-auto">
+            <div class="@MaviGridLayout.ToolbarEndCss">
                 <span data-columns-toggle>
                     <MaviButton Title="@MaviGridText.Columns" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
                                 ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="OpenColumnsDialog" />
@@ -270,7 +296,10 @@
         {
             var pageSizeId = $"{Id}-page-size";
             var pageInputId = $"{Id}-page";
-            <div data-pager class="border-t border-(--theme-default-two)">
+            @* -mt-px: the pager's line covers the last row's, so the two don't add up to 2px. Positioned, so that it paints
+               over the rows' wrapper, which is positioned too: with a MaxHeight the line then shows over whatever row
+               reaches the bottom of the region. *@
+            <div data-pager class="relative -mt-px border-t @MaviGridLayout.BorderColorCss">
                 <div class="@view.FooterCss">
                     <div class="flex items-center gap-2">
                         <label for="@pageSizeId" class="@view.PagerTextCss">@Parameters.RowsPerPageText</label>

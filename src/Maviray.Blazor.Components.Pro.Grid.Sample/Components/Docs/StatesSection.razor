@@ -21,7 +21,7 @@
         <div>
             <h3 class="@DocStyles.Label mb-2">FetchData failed: FetchErrorContent</h3>
             <div class="@DocStyles.Demo">
-                <MaviGrid TKey="int" FetchData="FetchFailingAsync" OnFetchError="OnFetchError">
+                <MaviGrid TKey="int" Title="Items" FetchData="FetchFailingAsync" OnFetchError="OnFetchError">
                     <FetchErrorContent>
                         <span class="@DocStyles.Body">The items service is down. Try again in a minute.</span>
                     </FetchErrorContent>
@@ -46,7 +46,7 @@
             </div>
         </div>
         <div class="@DocStyles.Demo">
-            <MaviGrid @key="_loadingDemoRun" TKey="int" FetchData="FetchSlowlyAsync" Parameters="_slowParameters" />
+            <MaviGrid @key="_loadingDemoRun" TKey="int" Title="Items" FetchData="FetchSlowlyAsync" Parameters="_slowParameters" />
         </div>
     </div>
 
@@ -62,6 +62,7 @@
         <li>Without <code>FetchErrorContent</code>, the error state shows <code>FetchErrorTitle</code> and a Try again button, under the headers and filters when the grid has shown a page before.</li>
         <li>A denied grid keeps its headers and its toolbar with the grid menu, but has no filters, selection column or pager.</li>
         <li>A fetch that takes longer than <code>LoadingIndicatorDelayMilliseconds</code> (200 ms) shows a circular progress indicator while the first page loads, and a thin progress bar above the rows after that. The Loading demo above waits 2 s on every fetch so you can see both.</li>
+        <li>A grid with a <code>Title</code> shows it from the start: above the prerender placeholder, the first page's indicator and a first fetch's error, as in the Loading and FetchData failed demos. Columns and the grid menu join it once the first page brings the columns.</li>
     </ul>
 </DocSection>
 

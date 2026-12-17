@@ -43,7 +43,7 @@ internal sealed class MaviGridLayout
         };
 
         string Cell(int state, string extra) =>
-            $"{Background(state)} {spacing} text-(--theme-default-nine) border-b border-(--theme-default-two) truncate flex items-center {extra}";
+            $"{Background(state)} {spacing} text-(--theme-default-nine) border-b {BorderColorCss} truncate flex items-center {extra}";
 
         int[] states = [EVEN, ODD, SELECTED];
         _cellCss = states.Select(state => columns.Select(c => Cell(state, CellExtra(c))).ToArray()).ToArray();
@@ -51,7 +51,8 @@ internal sealed class MaviGridLayout
         // Not truncated: a cell that hides its overflow would cut off an open row menu that the script can't place.
         _actionsCss = states.Select(state => Cell(state, "justify-end").Replace(" truncate ", " ", StringComparison.Ordinal)).ToArray();
 
-        var header = $"{spacing} flex items-center border-b border-(--theme-default-two)" + (stickyHeader ? " sticky top-0 z-10 bg-white" : string.Empty);
+        // The band is opaque, so a sticky header still covers the rows scrolling under it.
+        var header = $"{BandCss} {spacing} flex items-center border-b {BorderColorCss}" + (stickyHeader ? " sticky top-0 z-10" : string.Empty);
         _headerCss = columns.Select(c => $"{header} truncate {(IsNumeric(c) ? "justify-end" : "justify-start")}").ToArray();
         SelectHeaderCss = $"{header} justify-center";
         ActionsHeaderCss = $"{header} justify-end";
@@ -59,8 +60,8 @@ internal sealed class MaviGridLayout
         GridStyle = $"grid-template-columns: {Tracks(columns, parameters.StretchColumns, ShowSelect)}";
         RegionCss = stickyHeader ? "overflow-auto" : "overflow-x-auto";
         RegionStyle = stickyHeader ? $"max-height:{parameters.MaxHeight}" : null;
-        FooterCss = $"bg-white {spacing} flex flex-wrap items-center justify-between gap-4 w-full";
-        PagerTextCss = $"{textSize} text-(--theme-default-eight)";
+        FooterCss = $"{BandCss} {spacing} flex flex-wrap items-center justify-between gap-4 w-full";
+        PagerTextCss = $"{textSize} {BandTextCss}";
         PagerInputCss = $"{textSize} text-(--theme-default-nine) bg-(--theme-default-one) border border-(--theme-default-three) rounded-md px-2 py-1 focus:ring-0 w-[70px]";
     }
 
@@ -94,16 +95,58 @@ internal sealed class MaviGridLayout
 
     public string PagerInputCss { get; }
 
+    // The theme's table roles, shared with the library's tables so one theme override restyles them all: the band
+    // behind the header, the filter row and the pager, the text on it, and the color of the outline and of every line.
+    private const string BandCss = "bg-(--theme-table-header)";
+
+    private const string BandTextCss = "text-(--theme-on-table-header)";
+
+    public const string BorderColorCss = "border-(--theme-table-border)";
+
+    // The toolbar above the header: a slightly darker shade of the band, mixed from its token so that overriding the
+    // band restyles the toolbar too. The library's tables have no toolbar, so the theme has no token for it.
+    private const string ToolbarBandCss = "bg-[color-mix(in_srgb,var(--theme-table-header)_97%,black)]";
+
     public const string HeaderButtonCss = "flex items-center gap-1 select-none transition-colors cursor-pointer bg-transparent text-left";
 
-    public const string FilterCellCss = "px-4 py-2 bg-(--theme-default-one) border-b border-(--theme-default-two)";
+    public const string FilterCellCss = $"px-4 py-2 {BandCss} border-b {BorderColorCss}";
 
     public const string StateCss = "w-full min-h-40 flex flex-wrap items-center justify-center gap-4 p-4";
 
-    public const string ToolbarCss = "flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-(--theme-default-two) bg-white";
+    public const string ToolbarCss = $"flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b {BorderColorCss} {ToolbarBandCss}";
 
-    // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables.
-    public const string MenuTriggerCss = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
+    // With a title the toolbar is a size container, so the title's parts follow its width: from 56rem (@4xl) up everything
+    // stays on one row, and below it the title gives way to the selection and Clear filters. A container's width doesn't
+    // come from its content, so a titled toolbar never widens a grid that doesn't fill its width.
+    public const string ToolbarWithTitleCss = $"{ToolbarCss} @container";
+
+    // Before the first page brings the columns, a titled grid shows its title alone. It sits above the loading overlay
+    // (z-40), so the title isn't dimmed with the rest.
+    public const string ToolbarBeforeColumnsCss = $"{ToolbarCss} relative z-50";
+
+    // The toolbar's left side: the title, then the selection count and the Clear buttons.
+    public const string ToolbarStartCss = "flex flex-wrap items-center gap-2 min-h-8";
+
+    // With a title alone the left side starts from no width and takes the room Columns and the grid menu leave, so a long
+    // title is cut short there. Otherwise the wrapping toolbar would give it the title's full width and push the buttons
+    // onto another row.
+    public const string ToolbarStartWithTitleCss = $"{ToolbarStartCss} flex-1 min-w-0";
+
+    // With a title and the selection or Clear filters: from 56rem up one row, where only the title shrinks. Below that the
+    // title is hidden, and the rest wraps at least as wide as its widest button, so no button runs under Columns. Never a
+    // class with a variant of itself ("flex-wrap" with "@4xl:flex-nowrap"): the two resolve by stylesheet order, and the
+    // kit's stylesheet, which apps load after the grid's, also has "flex-wrap".
+    public const string ToolbarStartWithTitleAndStatusCss = "flex items-center gap-2 min-h-8 flex-1 @max-4xl:flex-wrap @4xl:min-w-0";
+
+    // The selection count and the Clear buttons. On a wide toolbar they keep their width, so the title shrinks first.
+    public const string ToolbarStatusCss = "flex flex-wrap items-center gap-2 @4xl:shrink-0";
+
+    // Columns and the grid menu, level with the first row when the left side wraps.
+    public const string ToolbarEndCss = "flex items-center gap-1 ml-auto self-start";
+
+    // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables, and darken
+    // on hover: they sit on the band and on rows that turn default-two on hover, where the lighter tonal hover doesn't show.
+    public const string MenuTriggerCss = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-three) active:bg-(--theme-default-four) transition-all duration-200 ease-in-out select-none cursor-pointer";
 
     // A button centres its text by default; a cell's content keeps the cell's alignment.
     private const string CellButtonBaseCss = "min-w-0 w-full truncate cursor-pointer bg-transparent text-inherit [text-align:inherit]";
@@ -114,13 +157,24 @@ internal sealed class MaviGridLayout
 
     public const string FilterHintCss = "mt-1 text-xs text-(--theme-alert-text)";
 
-    public static readonly string HeaderTextCss = $"{Tailwind.Theme.Typography.LABEL_LARGE} text-(--theme-default-nine)";
+    // A column's title: small, uppercase and letter-spaced, as in the library's tables.
+    public const string HeaderTextCss = $"text-xs font-semibold uppercase tracking-wider leading-5 font-ui {BandTextCss}";
 
     public static readonly string HeaderButtonHoverCss = "hover:text-(--theme-default-ten)";
 
     public static readonly string StateTextCss = $"{Tailwind.Theme.Typography.BODY_LARGE} text-(--theme-default-seven)";
 
     public static readonly string SummaryTextCss = $"{Tailwind.Theme.Typography.BODY_MEDIUM} text-(--theme-default-nine)";
+
+    // The grid's Title at the left of the toolbar, in the library's small title style. A long title is cut short with an
+    // ellipsis rather than pushing Columns and the grid menu off the row.
+    public static readonly string ToolbarTitleCss = $"{Tailwind.Theme.Typography.TITLE_SMALL} text-(--theme-default-ten) truncate min-w-0";
+
+    // The title is nice to have: followed by the selection or Clear filters, it is hidden on a toolbar under 56rem.
+    public static readonly string ToolbarTitleGivingWayCss = $"{ToolbarTitleCss} @max-4xl:hidden";
+
+    // A short vertical line between the title and what follows it, hidden with the title on a narrow toolbar.
+    public const string ToolbarDividerCss = "h-5 w-px shrink-0 mx-1 bg-(--theme-table-border) @max-4xl:hidden";
 
     private static readonly string FilterControlCss =
         $"{Tailwind.Theme.Typography.BODY_SMALL} text-(--theme-default-nine) bg-white border px-2 py-1 w-full focus:ring-0 placeholder:text-(--theme-default-five)";

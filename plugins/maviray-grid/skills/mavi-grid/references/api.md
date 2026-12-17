@@ -41,7 +41,7 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `PrerenderContent` | `RenderFragment?` | `null` | Shown while prerendering when `FetchWhilePrerendering` is false (default: skeleton). |
 | `PrerenderedPageKey` | `string?` | `null` | Unique per grid on a page: the prerendered page is carried into the interactive grid, which doesn't fetch it again. |
 | `Id`, `Class`, `Style` | `string?` | generated / `null` | Id, extra classes and style of the grid's container. |
-| `Title` | `string?` | `null` | The table's accessible name (`"Table"` when `null`). |
+| `Title` | `string?` | `null` | Shown at the left of the toolbar, also while the first page loads, and the table's name for screen readers (`"Table"` when `null`). On a toolbar under 56rem it gives way to the selection and Clear filters. |
 
 ## `MaviGrid<TKey>` methods and properties (through `@ref`)
 
@@ -71,7 +71,7 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `MaxCellCharsToDisplay` | `int` | `0` | Cut cell text with "..." (0: no limit); full text in the tooltip. |
 | `FetchWhilePrerendering` | `bool` | `true` | `false`: placeholder while prerendering, one fetch once interactive. |
 | `StretchColumns` | `IReadOnlyDictionary<string, int>?` | `null` | Column key → weight: these columns share the free width, replacing the model's `[GridStretch]` marks. `{}`: none stretch. Keys use the dictionary's comparer; unknown keys are ignored; weights ≥ 1 (else `ArgumentOutOfRangeException`). Assign a new dictionary to change it. |
-| `FillWidth` | `bool` | `true` | Fill the parent's width; `false`: shrink to the columns (stretching then has no visible effect). |
+| `FillWidth` | `bool` | `true` | Fill the parent's width; `false`: shrink to the columns (stretching then has no visible effect); without a `Title`, a toolbar wider than the columns widens the grid. |
 | `ContentMenuTitle` | `string` | `"Actions"` | Name of the rows' ⋯ menu buttons. |
 | `GridMenuTitle` | `string` | `"More options"` | Name of the grid menu's ⋯ button in the toolbar. |
 | `MaxHeight` | `string?` | `null` | CSS length (e.g. `32rem`): the rows scroll inside it and the header row sticks. |

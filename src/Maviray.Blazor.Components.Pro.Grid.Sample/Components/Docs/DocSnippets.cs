@@ -244,7 +244,7 @@ internal static class DocSnippets
     // 8. Look and texts
 
     public const string Appearance = """
-        <MaviGrid TKey="int" FetchData="FetchPageAsync" Parameters="_parameters" />
+        <MaviGrid TKey="int" Title="Items" FetchData="FetchPageAsync" Parameters="_parameters" />
 
         @code {
             private readonly MaviGridParameters _parameters = new()
@@ -411,7 +411,7 @@ internal static class DocSnippets
         """;
 
     public const string FetchError = """
-        <MaviGrid TKey="int" FetchData="FetchPageAsync" OnFetchError="OnFetchError">
+        <MaviGrid TKey="int" Title="Items" FetchData="FetchPageAsync" OnFetchError="OnFetchError">
             <FetchErrorContent>
                 <span>The items service is down. Try again in a minute.</span>
             </FetchErrorContent>

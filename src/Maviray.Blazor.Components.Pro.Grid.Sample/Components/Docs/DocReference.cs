@@ -27,7 +27,7 @@ internal static class DocReference
         new("Id", "string?", "generated", "Id of the grid's container element; also prefixes the menu ids."),
         new("Class", "string?", "null", "Extra CSS classes on the grid's container."),
         new("Style", "string?", "null", "Extra inline style on the grid's container."),
-        new("Title", "string?", "null", "The table's accessible name, read by screen readers. null: \"Table\".")
+        new("Title", "string?", "null", "Shown at the left of the toolbar, also while the first page loads, and the table's name for screen readers. On a toolbar under 56rem it gives way to the selection and Clear filters. null: no title in the toolbar, and \"Table\" for screen readers.")
     ];
 
     public static readonly DocRow[] ComponentMembers =
@@ -56,7 +56,7 @@ internal static class DocReference
         new("MaxCellCharsToDisplay", "int", "0", "Cuts cell text to this many characters with \"...\" (0: no limit). The full text stays in the tooltip."),
         new("FetchWhilePrerendering", "bool", "true", "false: a placeholder while prerendering and one fetch once interactive (or keep true and set PrerenderedPageKey)."),
         new("StretchColumns", "IReadOnlyDictionary<string, int>?", "null", "Column key to weight: these columns share the free width and replace the model's [GridStretch] marks. Empty: none stretch. Assign a new dictionary to change it."),
-        new("FillWidth", "bool", "true", "The grid fills its parent's width. false: it shrinks to its columns."),
+        new("FillWidth", "bool", "true", "The grid fills its parent's width. false: it shrinks to its columns; without a Title, a toolbar wider than the columns widens it."),
         new("MaxHeight", "string?", "null", "A CSS length, such as 32rem: the rows scroll inside it and the header row stays on top."),
         new("LoadingIndicatorDelayMilliseconds", "int", "200", "How long a fetch runs before the loading indicator shows, so quick fetches don't flash. 0: at once."),
         new("ContentMenuTitle", "string", "\"Actions\"", "Name of the rows' ⋯ menu buttons."),
