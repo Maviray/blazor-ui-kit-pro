@@ -115,13 +115,34 @@ internal sealed class MaviGridLayout
 
     public const string ToolbarCss = $"flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b {BorderColorCss} {ToolbarBandCss}";
 
-    // The toolbar's left side: the title, then the selection count and Clear filters.
+    // With a title the toolbar is a size container, so the title's parts follow its width: from 56rem (@4xl) up everything
+    // stays on one row, and below it the title gives way to the selection and Clear filters. A container's width doesn't
+    // come from its content, so a titled toolbar never widens a grid that doesn't fill its width.
+    public const string ToolbarWithTitleCss = $"{ToolbarCss} @container";
+
+    // Before the first page brings the columns, a titled grid shows its title alone. It sits above the loading overlay
+    // (z-40), so the title isn't dimmed with the rest.
+    public const string ToolbarBeforeColumnsCss = $"{ToolbarCss} relative z-50";
+
+    // The toolbar's left side: the title, then the selection count and the Clear buttons.
     public const string ToolbarStartCss = "flex flex-wrap items-center gap-2 min-h-8";
 
-    // With a title the left side starts from no width and takes the room Columns and the grid menu leave, so a long
+    // With a title alone the left side starts from no width and takes the room Columns and the grid menu leave, so a long
     // title is cut short there. Otherwise the wrapping toolbar would give it the title's full width and push the buttons
     // onto another row.
     public const string ToolbarStartWithTitleCss = $"{ToolbarStartCss} flex-1 min-w-0";
+
+    // With a title and the selection or Clear filters: from 56rem up one row, where only the title shrinks. Below that the
+    // title is hidden, and the rest wraps at least as wide as its widest button, so no button runs under Columns. Never a
+    // class with a variant of itself ("flex-wrap" with "@4xl:flex-nowrap"): the two resolve by stylesheet order, and the
+    // kit's stylesheet, which apps load after the grid's, also has "flex-wrap".
+    public const string ToolbarStartWithTitleAndStatusCss = "flex items-center gap-2 min-h-8 flex-1 @max-4xl:flex-wrap @4xl:min-w-0";
+
+    // The selection count and the Clear buttons. On a wide toolbar they keep their width, so the title shrinks first.
+    public const string ToolbarStatusCss = "flex flex-wrap items-center gap-2 @4xl:shrink-0";
+
+    // Columns and the grid menu, level with the first row when the left side wraps.
+    public const string ToolbarEndCss = "flex items-center gap-1 ml-auto self-start";
 
     // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables, and darken
     // on hover: they sit on the band and on rows that turn default-two on hover, where the lighter tonal hover doesn't show.
@@ -149,8 +170,11 @@ internal sealed class MaviGridLayout
     // ellipsis rather than pushing Columns and the grid menu off the row.
     public static readonly string ToolbarTitleCss = $"{Tailwind.Theme.Typography.TITLE_SMALL} text-(--theme-default-ten) truncate min-w-0";
 
-    // A short vertical line between the title and the selection count or Clear filters.
-    public const string ToolbarDividerCss = "h-5 w-px shrink-0 mx-1 bg-(--theme-table-border)";
+    // The title is nice to have: followed by the selection or Clear filters, it is hidden on a toolbar under 56rem.
+    public static readonly string ToolbarTitleGivingWayCss = $"{ToolbarTitleCss} @max-4xl:hidden";
+
+    // A short vertical line between the title and what follows it, hidden with the title on a narrow toolbar.
+    public const string ToolbarDividerCss = "h-5 w-px shrink-0 mx-1 bg-(--theme-table-border) @max-4xl:hidden";
 
     private static readonly string FilterControlCss =
         $"{Tailwind.Theme.Typography.BODY_SMALL} text-(--theme-default-nine) bg-white border px-2 py-1 w-full focus:ring-0 placeholder:text-(--theme-default-five)";

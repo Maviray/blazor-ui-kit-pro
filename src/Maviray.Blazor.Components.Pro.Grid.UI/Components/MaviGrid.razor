@@ -46,6 +46,16 @@
         </MaviDialog>
     }
 
+    @if (_knownColumns.Count == 0 && HasTitle)
+    {
+        @* Before the first page brings the columns, the title shows alone; Columns and the grid menu need the columns. *@
+        <div data-grid-toolbar class="@MaviGridLayout.ToolbarBeforeColumnsCss">
+            <div class="@MaviGridLayout.ToolbarStartWithTitleCss">
+                <span data-grid-title class="@MaviGridLayout.ToolbarTitleCss" title="@Title">@Title</span>
+            </div>
+        </div>
+    }
+
     @if (_prerenderSkipped)
     {
         @* Before any columns exist, the minimum width keeps a grid that doesn't fill its width from collapsing; capped
@@ -74,35 +84,42 @@
     else
     {
         var sort = ShownSort();
-        var titled = !string.IsNullOrWhiteSpace(Title);
+        var startCss = !HasTitle ? MaviGridLayout.ToolbarStartCss
+            : ToolbarHasStatus ? MaviGridLayout.ToolbarStartWithTitleAndStatusCss
+            : MaviGridLayout.ToolbarStartWithTitleCss;
 
-        <div data-grid-toolbar class="@MaviGridLayout.ToolbarCss">
-            <div class="@(titled ? MaviGridLayout.ToolbarStartWithTitleCss : MaviGridLayout.ToolbarStartCss)">
-                @if (titled)
+        <div data-grid-toolbar class="@(HasTitle ? MaviGridLayout.ToolbarWithTitleCss : MaviGridLayout.ToolbarCss)">
+            <div class="@startCss">
+                @if (HasTitle)
                 {
-                    <span data-grid-title class="@MaviGridLayout.ToolbarTitleCss" title="@Title">@Title</span>
-                    @if (_selectedKeys.Count > 0 || _filterInput.Count > 0)
+                    <span data-grid-title class="@(ToolbarHasStatus ? MaviGridLayout.ToolbarTitleGivingWayCss : MaviGridLayout.ToolbarTitleCss)" title="@Title">@Title</span>
+                    @if (ToolbarHasStatus)
                     {
                         <span data-grid-title-divider aria-hidden="true" class="@MaviGridLayout.ToolbarDividerCss"></span>
                     }
                 }
-                @if (_selectedKeys.Count > 0)
+                @if (ToolbarHasStatus)
                 {
-                    var elsewhere = _selectedKeys.Count - SelectedOnPage;
-                    var summary = elsewhere > 0
-                        ? $"{MaviGridText.Selected(_selectedKeys.Count)} {MaviGridText.NotOnThisPage(elsewhere)}"
-                        : MaviGridText.Selected(_selectedKeys.Count);
-                    <span data-selection-summary class="@MaviGridLayout.SummaryTextCss">@summary</span>
-                    <MaviButton data-clear-selection Title="@MaviGridText.ClearSelection" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearSelection" />
-                }
-                @if (_filterInput.Count > 0)
-                {
-                    <MaviButton data-clear-filters Title="@MaviGridText.ClearFilters" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearFiltersAndReloadAsync" />
+                    <div data-grid-toolbar-status class="@MaviGridLayout.ToolbarStatusCss">
+                        @if (_selectedKeys.Count > 0)
+                        {
+                            var elsewhere = _selectedKeys.Count - SelectedOnPage;
+                            var summary = elsewhere > 0
+                                ? $"{MaviGridText.Selected(_selectedKeys.Count)} {MaviGridText.NotOnThisPage(elsewhere)}"
+                                : MaviGridText.Selected(_selectedKeys.Count);
+                            <span data-selection-summary class="@MaviGridLayout.SummaryTextCss">@summary</span>
+                            <MaviButton data-clear-selection Title="@MaviGridText.ClearSelection" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
+                                        ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearSelection" />
+                        }
+                        @if (_filterInput.Count > 0)
+                        {
+                            <MaviButton data-clear-filters Title="@MaviGridText.ClearFilters" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
+                                        ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="ClearFiltersAndReloadAsync" />
+                        }
+                    </div>
                 }
             </div>
-            <div class="flex items-center gap-1 ml-auto">
+            <div class="@MaviGridLayout.ToolbarEndCss">
                 <span data-columns-toggle>
                     <MaviButton Title="@MaviGridText.Columns" ElementVariant="ElementVariant.Text" ThemeColorScheme="ThemeColorScheme.Primary"
                                 ElementSize="ElementSize.Small" TextTransform="TextTransform.Normal" OnClick="OpenColumnsDialog" />
