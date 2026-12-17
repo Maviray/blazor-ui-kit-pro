@@ -194,7 +194,8 @@ The header (filter row included) and the pager sit on a band: a `--theme-table-h
 `--theme-on-table-header` (`#59636E`) text. Column titles are small, uppercase and letter-spaced. The outline and the
 lines under the titles, under the filters, between rows and above the pager are `--theme-table-border` (`#D8DEE4`).
 They are the theme's table tokens, which `MaviInMemoryTable` and `MaviCssGridTable` use too: override the three on
-`:root` to restyle the grid and those tables alike.
+`:root` to restyle the grid and those tables alike. The toolbar above the header is a slightly darker shade of the band,
+mixed from `--theme-table-header`, so it follows an override of the band.
 
 ## Column widths
 

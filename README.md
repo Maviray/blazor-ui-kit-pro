@@ -405,7 +405,8 @@ reported as an error.
 
 The header, the filter row and the pager sit on a `--theme-table-header` band with `--theme-on-table-header` text, and
 every line is `--theme-table-border`. These are the theme's table tokens, shared with `MaviInMemoryTable` and
-`MaviCssGridTable`: override them on `:root` to restyle all three.
+`MaviCssGridTable`: override them on `:root` to restyle all three. The toolbar above the header is a slightly darker
+shade of the band, so it follows an override of the band.
 
 **`GridDataFactoryOptions`**, set with `AddMaviGrid(o => …)`:
 

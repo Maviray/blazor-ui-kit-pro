@@ -103,13 +103,17 @@ internal sealed class MaviGridLayout
 
     public const string BorderColorCss = "border-(--theme-table-border)";
 
+    // The toolbar above the header: a slightly darker shade of the band, mixed from its token so that overriding the
+    // band restyles the toolbar too. The library's tables have no toolbar, so the theme has no token for it.
+    private const string ToolbarBandCss = "bg-[color-mix(in_srgb,var(--theme-table-header)_97%,black)]";
+
     public const string HeaderButtonCss = "flex items-center gap-1 select-none transition-colors cursor-pointer bg-transparent text-left";
 
     public const string FilterCellCss = $"px-4 py-2 {BandCss} border-b {BorderColorCss}";
 
     public const string StateCss = "w-full min-h-40 flex flex-wrap items-center justify-center gap-4 p-4";
 
-    public const string ToolbarCss = $"flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b {BorderColorCss} bg-white";
+    public const string ToolbarCss = $"flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b {BorderColorCss} {ToolbarBandCss}";
 
     // The menu buttons look like a small text MaviButtonIcon in the default role, as in Material's own tables, and darken
     // on hover: they sit on the band and on rows that turn default-two on hover, where the lighter tonal hover doesn't show.

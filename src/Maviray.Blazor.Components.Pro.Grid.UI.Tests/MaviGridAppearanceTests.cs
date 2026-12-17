@@ -60,7 +60,20 @@ public class MaviGridAppearanceTests : MaviGridTestContext
 
     [Fact]
     public void TableHeaderText_KeepsFourPointFiveToOneOnTheBand() =>
-        Assert.True(ThemeColors.Contrast("--theme-on-table-header", "--theme-table-header") >= 4.5);
+        Assert.True(ThemeColors.Contrast(ThemeColors.Hex("--theme-on-table-header"), ThemeColors.Hex("--theme-table-header")) >= 4.5);
+
+    [Fact]
+    public void Toolbar_IsASlightlyDarkerShadeOfTheBand()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke);
+
+        var toolbar = grid.Find("[data-grid-toolbar]").ClassList;
+        var band = ThemeColors.In(grid.Find("[data-column-header]").ClassList, "bg");
+        // Mixed from the band's token, so overriding the band restyles the toolbar too.
+        Assert.Contains(toolbar, c => c.StartsWith("bg-[", StringComparison.Ordinal) && c.Contains("var(--theme-table-header)", StringComparison.Ordinal));
+        Assert.True(ThemeColors.Luminance(ThemeColors.In(toolbar, "bg")) < ThemeColors.Luminance(band), "The toolbar is darker than the band.");
+        Assert.InRange(ThemeColors.Contrast(ThemeColors.In(toolbar, "bg"), band), 1.02, 1.1);
+    }
 
     [Fact]
     public void Lines_AreTableBorders()
@@ -85,20 +98,22 @@ public class MaviGridAppearanceTests : MaviGridTestContext
     }
 
     [Fact]
-    public void MenuButtons_DarkenOnHover_BeyondTheBandAndAHoveredRow()
+    public void MenuButtons_DarkenOnHover_BeyondTheBandTheToolbarAndAHoveredRow()
     {
         var grid = RenderGrid((q, _) => Task.FromResult(GridPages.WithActions(q, 2)), configure: b => b.Add(x => x.ConstructMainContextMenu,
             () => Task.FromResult<IEnumerable<IMaviContextMenuItem>>([new MaviContextMenuItem { Title = "Export" }])));
 
-        var band = ThemeColors.Luminance(ThemeColors.VariableIn(grid.Find("[data-column-header]").ClassList, "bg"));
-        var hoveredRow = ThemeColors.Luminance(ThemeColors.VariableIn(grid.Find("[data-row-key='1'] [data-column-key='Name']").ClassList, "group-hover:bg"));
+        var band = ThemeColors.Luminance(ThemeColors.In(grid.Find("[data-column-header]").ClassList, "bg"));
+        var toolbar = ThemeColors.Luminance(ThemeColors.In(grid.Find("[data-grid-toolbar]").ClassList, "bg"));
+        var hoveredRow = ThemeColors.Luminance(ThemeColors.In(grid.Find("[data-row-key='1'] [data-column-key='Name']").ClassList, "group-hover:bg"));
         var buttons = grid.FindAll("[aria-haspopup=menu]");
         Assert.Equal(3, buttons.Count); // The grid menu and two rows' menus.
         Assert.All(buttons, button =>
         {
-            var hovered = ThemeColors.Luminance(ThemeColors.VariableIn(button.ClassList, "hover:bg"));
-            var pressed = ThemeColors.Luminance(ThemeColors.VariableIn(button.ClassList, "active:bg"));
+            var hovered = ThemeColors.Luminance(ThemeColors.In(button.ClassList, "hover:bg"));
+            var pressed = ThemeColors.Luminance(ThemeColors.In(button.ClassList, "active:bg"));
             Assert.True(hovered < band, "A hovered menu button is darker than the header band.");
+            Assert.True(hovered < toolbar, "A hovered menu button is darker than the toolbar the grid menu sits on.");
             Assert.True(hovered < hoveredRow, "A hovered menu button is darker than the hovered row it sits on.");
             Assert.True(pressed < hovered, "A pressed menu button is darker than a hovered one.");
         });
