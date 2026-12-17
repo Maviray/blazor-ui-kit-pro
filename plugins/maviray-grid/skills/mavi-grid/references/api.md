@@ -41,7 +41,7 @@ Everything the grid packages expose to app code. Recipes for each part: `recipes
 | `PrerenderContent` | `RenderFragment?` | `null` | Shown while prerendering when `FetchWhilePrerendering` is false (default: skeleton). |
 | `PrerenderedPageKey` | `string?` | `null` | Unique per grid on a page: the prerendered page is carried into the interactive grid, which doesn't fetch it again. |
 | `Id`, `Class`, `Style` | `string?` | generated / `null` | Id, extra classes and style of the grid's container. |
-| `Title` | `string?` | `null` | The table's accessible name (`"Table"` when `null`). |
+| `Title` | `string?` | `null` | Shown at the left of the toolbar, and the table's name for screen readers (`"Table"` when `null`). |
 
 ## `MaviGrid<TKey>` methods and properties (through `@ref`)
 

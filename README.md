@@ -368,7 +368,7 @@ every query, not only grids, also consider EF Core query filters.
 | `CellHref` | `Func<TKey, string, string?>` | row key and column key to an address: the cell becomes a link, which opens in a new tab with Ctrl or a middle click and doesn't raise `OnCellClick` |
 | `InitialHiddenColumnKeys` | `IReadOnlyCollection<string>?` | columns hidden when the grid starts, for example a choice you saved; read once |
 | `OnHiddenColumnKeysChanged` | `EventCallback<IReadOnlyCollection<string>>` | the hidden columns changed (in the Columns dialog or through `SetColumnVisible`), to save the choice |
-| `Title` | `string?` | the table's accessible name; `"Table"` when not set |
+| `Title` | `string?` | shown at the left of the toolbar, and the table's name for screen readers (`"Table"` when not set) |
 | `OnFetchError` | `EventCallback<Exception>` | a fetch failed, for example to hand it to an error boundary |
 | `PrerenderedPageKey` | `string?` | a key unique among the grids on the page; the interactive grid starts from the page fetched while prerendering, so a page view queries and audits once |
 | `NoDataContent`, `AccessDeniedContent`, `FetchErrorContent`, `PrerenderContent` | `RenderFragment` | replace the built-in states |

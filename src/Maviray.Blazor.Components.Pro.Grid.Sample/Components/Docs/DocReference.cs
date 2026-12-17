@@ -27,7 +27,7 @@ internal static class DocReference
         new("Id", "string?", "generated", "Id of the grid's container element; also prefixes the menu ids."),
         new("Class", "string?", "null", "Extra CSS classes on the grid's container."),
         new("Style", "string?", "null", "Extra inline style on the grid's container."),
-        new("Title", "string?", "null", "The table's accessible name, read by screen readers. null: \"Table\".")
+        new("Title", "string?", "null", "Shown at the left of the toolbar, and the table's name for screen readers. null: no title in the toolbar, and \"Table\" for screen readers.")
     ];
 
     public static readonly DocRow[] ComponentMembers =
