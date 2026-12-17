@@ -3,6 +3,7 @@ using Maviray.Blazor.Components.Pro.Core.Models;
 using Maviray.Blazor.Components.Pro.Core.Models.Grid;
 using Maviray.Blazor.Components.Pro.Grid.UI.Components;
 using Maviray.Blazor.Components.Pro.Grid.UI.Tests.Fixtures;
+using Microsoft.AspNetCore.Components;
 using Xunit;
 
 namespace Maviray.Blazor.Components.Pro.Grid.UI.Tests;
@@ -155,22 +156,45 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
     {
         var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
 
-        var title = grid.Find("[data-grid-toolbar] [data-grid-title]");
+        var toolbar = grid.Find("[data-grid-toolbar]");
+        var title = toolbar.QuerySelector("[data-grid-title]")!;
         Assert.Equal(("Orders", "Orders"), (title.TextContent.Trim(), title.GetAttribute("title")));
         Assert.All(["text-sm", "font-semibold", "font-heading", "text-(--theme-default-ten)", "truncate", "min-w-0"],
             expected => Assert.Contains(expected, title.ClassList));
+        Assert.Equal(toolbar.FirstElementChild, title.ParentElement);
+        Assert.Equal(title, title.ParentElement!.FirstElementChild);
         Assert.Equal("Orders", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
     }
 
     [Fact]
-    public void Title_LeavesColumnsAndTheGridMenuOnTheFirstRow()
+    public void TitleAlone_StaysBesideColumnsAndTheGridMenu()
     {
         var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
 
-        // The left group starts from no width and takes the room the buttons leave, so a long title is cut short
-        // there: a toolbar that wraps would otherwise give the group the title's full width and push the buttons down.
-        var group = grid.Find("[data-grid-title]").ParentElement!;
-        Assert.All(["flex-1", "min-w-0"], expected => Assert.Contains(expected, group.ClassList));
+        // The left group starts from no width and takes the room the buttons leave, so a long title is cut short beside
+        // them: a toolbar that wraps would otherwise give the group the title's full width and push the buttons down.
+        var title = grid.Find("[data-grid-title]");
+        Assert.All(["flex-1", "min-w-0"], expected => Assert.Contains(expected, title.ParentElement!.ClassList));
+        // With nothing after it, the title keeps its place on a narrow toolbar too.
+        Assert.DoesNotContain("@max-4xl:hidden", title.ClassList);
+    }
+
+    [Fact]
+    public void Title_MakesTheToolbarFollowItsOwnWidth()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        // A size container, so the title's parts can answer to the toolbar's width (the "@4xl:" and "@max-4xl:" classes).
+        Assert.Contains("@container", grid.Find("[data-grid-toolbar]").ClassList);
+    }
+
+    [Fact]
+    public void ColumnsAndTheGridMenu_LineUpWithTheToolbarsFirstRow()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        // When the selection wraps onto a second line, the buttons stay level with the first instead of centring.
+        Assert.Contains("self-start", grid.Find("[data-columns-toggle]").ParentElement!.ClassList);
     }
 
     [Theory]
@@ -180,9 +204,16 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
     {
         var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled(title));
 
+        AssertUntitledToolbar(grid);
+    }
+
+    private static void AssertUntitledToolbar(IRenderedComponent<MaviGrid<int>> grid)
+    {
         Assert.Empty(grid.FindAll("[data-grid-title]"));
         Assert.Empty(grid.FindAll("[data-grid-title-divider]"));
-        Assert.Equal("flex flex-wrap items-center gap-2 min-h-8", grid.Find("[data-grid-toolbar] > div").GetAttribute("class"));
+        var toolbar = grid.Find("[data-grid-toolbar]");
+        Assert.DoesNotContain("@container", toolbar.ClassList);
+        Assert.Equal("flex flex-wrap items-center gap-2 min-h-8", toolbar.FirstElementChild!.GetAttribute("class"));
         Assert.Equal("Table", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
     }
 
@@ -203,12 +234,14 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
         grid.Find("[data-row-key='1'] input[type=checkbox]").Change(true);
 
         var group = grid.Find("[data-grid-title]").ParentElement!.Children;
+        Assert.Equal(3, group.Length);
         Assert.True(group[0].HasAttribute("data-grid-title"));
         var divider = group[1];
         Assert.True(divider.HasAttribute("data-grid-title-divider"));
         Assert.Equal("true", divider.GetAttribute("aria-hidden"));
         Assert.All(["w-px", "h-5", "bg-(--theme-table-border)"], expected => Assert.Contains(expected, divider.ClassList));
-        Assert.True(group[2].HasAttribute("data-selection-summary"));
+        Assert.True(group[2].HasAttribute("data-grid-toolbar-status"));
+        Assert.True(group[2].FirstElementChild!.HasAttribute("data-selection-summary"));
     }
 
     [Fact]
@@ -221,8 +254,28 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
         var group = grid.Find("[data-grid-title]").ParentElement!.Children;
         Assert.True(group[0].HasAttribute("data-grid-title"));
         Assert.True(group[1].HasAttribute("data-grid-title-divider"));
-        Assert.True(group[2].HasAttribute("data-clear-filters"));
+        Assert.True(group[2].HasAttribute("data-grid-toolbar-status"));
+        Assert.True(group[2].FirstElementChild!.HasAttribute("data-clear-filters"));
         Assert.Empty(grid.FindAll("[data-selection-summary]"));
+    }
+
+    [Fact]
+    public void TitleAndDivider_GiveWayToTheSelectionOnANarrowToolbar()
+    {
+        var grid = RenderGrid(new RecordingFetch(1, 2).Invoke, new MaviGridParameters { DisplaySelectColumn = true }, Titled("Orders"));
+
+        grid.Find("[data-row-key='1'] input[type=checkbox]").Change(true);
+
+        // Under 56rem the title and the divider are hidden, and the selection takes their place.
+        Assert.Contains("@max-4xl:hidden", grid.Find("[data-grid-title]").ClassList);
+        Assert.Contains("@max-4xl:hidden", grid.Find("[data-grid-title-divider]").ClassList);
+        // Narrow, the group wraps and keeps the width of its widest button, so the buttons never run under Columns. Wide,
+        // it stays on one row, and only the title shrinks. No class is paired with a variant of itself ("flex-wrap" with
+        // "@4xl:flex-nowrap"): the two would resolve by stylesheet order, and the kit's stylesheet loads after the grid's.
+        var group = grid.Find("[data-grid-title]").ParentElement!.ClassList;
+        Assert.All(["flex-1", "@max-4xl:flex-wrap", "@4xl:min-w-0"], expected => Assert.Contains(expected, group));
+        Assert.All(["flex-wrap", "min-w-0"], unexpected => Assert.DoesNotContain(unexpected, group));
+        Assert.Contains("@4xl:shrink-0", grid.Find("[data-grid-toolbar-status]").ClassList);
     }
 
     [Fact]
@@ -232,6 +285,62 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
 
         grid.Render(b => b.Add(x => x.Title, "Invoices"));
 
-        Assert.Equal("Invoices", grid.Find("[data-grid-title]").TextContent.Trim());
+        var title = grid.Find("[data-grid-title]");
+        Assert.Equal(("Invoices", "Invoices"), (title.TextContent.Trim(), title.GetAttribute("title")));
+        Assert.Equal("Invoices", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void RemovedTitle_LeavesTheToolbarAsBefore()
+    {
+        var grid = RenderGrid(new RecordingFetch(1, 2).Invoke, new MaviGridParameters { DisplaySelectColumn = true }, Titled("Orders"));
+        grid.Find("[data-row-key='1'] input[type=checkbox]").Change(true);
+
+        grid.Render(b => b.Add(x => x.Title, null));
+
+        AssertUntitledToolbar(grid);
+    }
+
+    // Before the first page brings the columns, a titled grid shows its title alone.
+
+    [Fact]
+    public async Task Title_ShowsWhileTheFirstPageLoads()
+    {
+        var pending = new TaskCompletionSource<MaviGridCollection<int>>();
+        var grid = RenderGrid((_, _) => pending.Task, new MaviGridParameters { LoadingIndicatorDelayMilliseconds = 0 }, Titled("Orders"));
+
+        Assert.NotNull(grid.Find("[data-grid-loading]"));
+        var toolbar = grid.Find("[data-grid-toolbar]");
+        Assert.Equal("Orders", toolbar.QuerySelector("[data-grid-title]")!.TextContent.Trim());
+        Assert.Null(toolbar.QuerySelector("[data-columns-toggle]"));
+        // Above the loading overlay, so the title isn't dimmed with the rest.
+        Assert.All(["relative", "z-50"], expected => Assert.Contains(expected, toolbar.ClassList));
+
+        await grid.InvokeAsync(() => pending.SetResult(GridPages.Page(new MaviGridQuery(), 1)));
+
+        grid.WaitForAssertion(() => Assert.NotNull(grid.Find("[data-grid-toolbar] [data-columns-toggle]")));
+        Assert.Single(grid.FindAll("[data-grid-toolbar]"));
+        Assert.Single(grid.FindAll("[data-grid-title]"));
+    }
+
+    [Fact]
+    public void Title_ShowsAboveThePrerenderPlaceholder()
+    {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, new MaviGridParameters { FetchWhilePrerendering = false }, Titled("Orders"));
+
+        Assert.Equal("Orders", grid.Find("[data-grid-toolbar] [data-grid-title]").TextContent.Trim());
+        Assert.NotNull(grid.Find("[data-grid-toolbar] + [data-grid-state='prerender']"));
+    }
+
+    [Fact]
+    public void Title_ShowsAboveAFirstFetchError()
+    {
+        var grid = RenderGrid((_, _) => Task.FromException<MaviGridCollection<int>>(new InvalidOperationException()), configure: Titled("Orders"));
+
+        Assert.Equal("Orders", grid.Find("[data-grid-toolbar] [data-grid-title]").TextContent.Trim());
+        Assert.NotNull(grid.Find("[data-grid-toolbar] + [data-grid-state='fetch-error']"));
+        Assert.Empty(grid.FindAll("[data-columns-toggle]"));
     }
 }
