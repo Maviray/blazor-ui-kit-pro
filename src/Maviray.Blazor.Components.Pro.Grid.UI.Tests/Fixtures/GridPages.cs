@@ -1,5 +1,6 @@
 using Maviray.Blazor.Components.Pro.Core.Enums.Grid;
 using Maviray.Blazor.Components.Pro.Core.Models.Grid;
+using Maviray.Blazor.Components.Pro.Core.Models.Grid.Menu;
 
 namespace Maviray.Blazor.Components.Pro.Grid.UI.Tests.Fixtures;
 
@@ -61,6 +62,30 @@ public static class GridPages
         SortColumnKey = query.SortColumnKey,
         SortOrder = query.SortOrder
     };
+
+    /// <summary>One page of rows keyed 1..count, each with the actions Edit and a disabled Delete.</summary>
+    public static MaviGridCollection<int> WithActions(MaviGridQuery query, int count)
+    {
+        var page = PageOf(query, count, [.. Enumerable.Range(1, count)]);
+        return new MaviGridCollection<int>
+        {
+            Columns = page.Columns,
+            Rows = [.. page.Rows.Select(r => new MaviGridRow<int>
+            {
+                Key = r.Key,
+                Cells = r.Cells,
+                ContextActions =
+                [
+                    new MaviRowContextMenuItem<int> { Key = r.Key, Title = "Edit" },
+                    new MaviRowContextMenuItem<int> { Key = r.Key, Title = "Delete", Disabled = true }
+                ]
+            })],
+            PageNumber = 1,
+            PageSize = query.PageSize,
+            TotalRows = count,
+            TotalPages = 1
+        };
+    }
 
     /// <summary>
     /// The requested page of <paramref name="totalRows"/> rows keyed 1..n, with keyset cursors "after-{last key}" and

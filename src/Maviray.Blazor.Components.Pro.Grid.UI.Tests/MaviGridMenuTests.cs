@@ -2,8 +2,6 @@ using Bunit;
 using Maviray.Blazor.Components.Pro.Core.Interfaces;
 using Maviray.Blazor.Components.Pro.Core.Interfaces.Grid;
 using Maviray.Blazor.Components.Pro.Core.Models;
-using Maviray.Blazor.Components.Pro.Core.Models.Grid;
-using Maviray.Blazor.Components.Pro.Core.Models.Grid.Menu;
 using Maviray.Blazor.Components.Pro.Grid.UI.Components;
 using Maviray.Blazor.Components.Pro.Grid.UI.Tests.Fixtures;
 using Microsoft.AspNetCore.Components;
@@ -16,30 +14,6 @@ public class MaviGridMenuTests : MaviGridTestContext
 {
     private static Action<ComponentParameterCollectionBuilder<MaviGrid<int>>> Menu(params IMaviContextMenuItem[] items) =>
         b => b.Add(x => x.ConstructMainContextMenu, () => Task.FromResult<IEnumerable<IMaviContextMenuItem>>(items));
-
-    // Rows keyed 1..count, each with the actions Edit and a disabled Delete.
-    private static MaviGridCollection<int> PageWithActions(MaviGridQuery query, int count)
-    {
-        var page = GridPages.PageOf(query, count, [.. Enumerable.Range(1, count)]);
-        return new MaviGridCollection<int>
-        {
-            Columns = page.Columns,
-            Rows = [.. page.Rows.Select(r => new MaviGridRow<int>
-            {
-                Key = r.Key,
-                Cells = r.Cells,
-                ContextActions =
-                [
-                    new MaviRowContextMenuItem<int> { Key = r.Key, Title = "Edit" },
-                    new MaviRowContextMenuItem<int> { Key = r.Key, Title = "Delete", Disabled = true }
-                ]
-            })],
-            PageNumber = 1,
-            PageSize = query.PageSize,
-            TotalRows = count,
-            TotalPages = 1
-        };
-    }
 
     [Fact]
     public void GridMenu_IsAMenuButton_NamedByGridMenuTitle()
@@ -99,7 +73,7 @@ public class MaviGridMenuTests : MaviGridTestContext
     public void RowMenu_IsAMenuButton_NamedByContentMenuTitle_ThatRaisesTheRowAction()
     {
         IMaviRowContextMenuItem<int>? chosen = null;
-        var grid = RenderGrid((q, _) => Task.FromResult(PageWithActions(q, 2)),
+        var grid = RenderGrid((q, _) => Task.FromResult(GridPages.WithActions(q, 2)),
             configure: b => b.Add(x => x.OnRowContextMenuClick, (IMaviRowContextMenuItem<int> item) => chosen = item));
 
         var button = grid.Find("[data-row-key='2'] [data-row-actions] button[aria-haspopup='menu']");
@@ -114,7 +88,7 @@ public class MaviGridMenuTests : MaviGridTestContext
     public void DisabledRowAction_DoesNothing()
     {
         IMaviRowContextMenuItem<int>? chosen = null;
-        var grid = RenderGrid((q, _) => Task.FromResult(PageWithActions(q, 1)),
+        var grid = RenderGrid((q, _) => Task.FromResult(GridPages.WithActions(q, 1)),
             configure: b => b.Add(x => x.OnRowContextMenuClick, (IMaviRowContextMenuItem<int> item) => chosen = item));
 
         grid.Find("[data-row-key='1'] [data-row-actions] button").Click();
@@ -126,7 +100,7 @@ public class MaviGridMenuTests : MaviGridTestContext
     [Fact]
     public void RowMenus_OnTheLastTwoRowsOfALongPage_OpenUpward()
     {
-        var grid = RenderGrid((q, _) => Task.FromResult(PageWithActions(q, 5)));
+        var grid = RenderGrid((q, _) => Task.FromResult(GridPages.WithActions(q, 5)));
 
         Assert.Equal([false, false, false, true, true], grid.FindComponents<MaviGridRowView<int>>().Select(r => r.Instance.MenuOpensUpward));
     }
@@ -134,7 +108,7 @@ public class MaviGridMenuTests : MaviGridTestContext
     [Fact]
     public void RowMenus_OnAShortPage_OpenDownward()
     {
-        var grid = RenderGrid((q, _) => Task.FromResult(PageWithActions(q, 3)));
+        var grid = RenderGrid((q, _) => Task.FromResult(GridPages.WithActions(q, 3)));
 
         Assert.All(grid.FindComponents<MaviGridRowView<int>>(), r => Assert.False(r.Instance.MenuOpensUpward));
     }

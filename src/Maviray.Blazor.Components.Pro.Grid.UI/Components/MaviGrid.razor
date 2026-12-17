@@ -15,7 +15,7 @@
 }
 
 @* A parameter, not a consumer class: block and inline-block on one element resolve by stylesheet order. *@
-<div data-grid id="@Id" class="@(Parameters.FillWidth ? "block w-full" : "inline-block max-w-full") rounded-xl border border-(--theme-default-two) bg-white text-sm min-h-40 relative overflow-hidden @Class" style="@Style" aria-busy="@(_busy ? "true" : "false")">
+<div data-grid id="@Id" class="@(Parameters.FillWidth ? "block w-full" : "inline-block max-w-full") rounded-xl border @MaviGridLayout.BorderColorCss bg-white text-sm min-h-40 relative overflow-hidden @Class" style="@Style" aria-busy="@(_busy ? "true" : "false")">
     @if (_showLoading && _knownColumns.Count == 0)
     {
         @* The first page: nothing to keep in view yet. *@
@@ -270,7 +270,10 @@
         {
             var pageSizeId = $"{Id}-page-size";
             var pageInputId = $"{Id}-page";
-            <div data-pager class="border-t border-(--theme-default-two)">
+            @* -mt-px: the pager's line covers the last row's, so the two don't add up to 2px. Positioned, so that it paints
+               over the rows' wrapper, which is positioned too: with a MaxHeight the line then shows over whatever row
+               reaches the bottom of the region. *@
+            <div data-pager class="relative -mt-px border-t @MaviGridLayout.BorderColorCss">
                 <div class="@view.FooterCss">
                     <div class="flex items-center gap-2">
                         <label for="@pageSizeId" class="@view.PagerTextCss">@Parameters.RowsPerPageText</label>
