@@ -159,9 +159,18 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
         Assert.Equal(("Orders", "Orders"), (title.TextContent.Trim(), title.GetAttribute("title")));
         Assert.All(["text-sm", "font-semibold", "font-heading", "text-(--theme-default-ten)", "truncate", "min-w-0"],
             expected => Assert.Contains(expected, title.ClassList));
-        // The left group shrinks too, so a long title shortens instead of pushing Columns and the grid menu out.
-        Assert.Contains("min-w-0", title.ParentElement!.ClassList);
         Assert.Equal("Orders", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void Title_LeavesColumnsAndTheGridMenuOnTheFirstRow()
+    {
+        var grid = RenderGrid(new RecordingFetch(1).Invoke, configure: Titled("Orders"));
+
+        // The left group starts from no width and takes the room the buttons leave, so a long title is cut short
+        // there: a toolbar that wraps would otherwise give the group the title's full width and push the buttons down.
+        var group = grid.Find("[data-grid-title]").ParentElement!;
+        Assert.All(["flex-1", "min-w-0"], expected => Assert.Contains(expected, group.ClassList));
     }
 
     [Theory]
@@ -173,6 +182,7 @@ public class MaviGridToolbarAndStateTests : MaviGridTestContext
 
         Assert.Empty(grid.FindAll("[data-grid-title]"));
         Assert.Empty(grid.FindAll("[data-grid-title-divider]"));
+        Assert.Equal("flex flex-wrap items-center gap-2 min-h-8", grid.Find("[data-grid-toolbar] > div").GetAttribute("class"));
         Assert.Equal("Table", grid.Find("[data-grid-region]").GetAttribute("aria-label"));
     }
 

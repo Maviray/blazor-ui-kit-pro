@@ -74,10 +74,11 @@
     else
     {
         var sort = ShownSort();
+        var titled = !string.IsNullOrWhiteSpace(Title);
 
         <div data-grid-toolbar class="@MaviGridLayout.ToolbarCss">
-            <div class="flex flex-wrap items-center gap-2 min-h-8 min-w-0">
-                @if (!string.IsNullOrWhiteSpace(Title))
+            <div class="@(titled ? MaviGridLayout.ToolbarStartWithTitleCss : MaviGridLayout.ToolbarStartCss)">
+                @if (titled)
                 {
                     <span data-grid-title class="@MaviGridLayout.ToolbarTitleCss" title="@Title">@Title</span>
                     @if (_selectedKeys.Count > 0 || _filterInput.Count > 0)
