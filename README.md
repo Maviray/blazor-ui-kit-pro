@@ -401,7 +401,7 @@ reported as an error.
 | `NoDataAvailableTitle`, `AccessDeniedTitle`, `FetchErrorTitle` | built-in texts | state texts |
 | `FetchWhilePrerendering` | `true` | `false` shows a placeholder while prerendering and fetches once interactively |
 | `StretchColumns` | `null` | column key → weight; replaces the model's `[GridStretch]` marks for this grid (assign a new dictionary to change it) |
-| `FillWidth` | `true` | fill the parent's width; `false` shrinks the grid to its columns |
+| `FillWidth` | `true` | fill the parent's width; `false` shrinks the grid to its columns, or to its toolbar (title, selection, buttons) when that is wider |
 
 The header, the filter row and the pager sit on a `--theme-table-header` band with `--theme-on-table-header` text, and
 every line is `--theme-table-border`. These are the theme's table tokens, shared with `MaviInMemoryTable` and
