@@ -411,7 +411,7 @@ internal static class DocSnippets
         """;
 
     public const string FetchError = """
-        <MaviGrid TKey="int" FetchData="FetchPageAsync" OnFetchError="OnFetchError">
+        <MaviGrid TKey="int" Title="Items" FetchData="FetchPageAsync" OnFetchError="OnFetchError">
             <FetchErrorContent>
                 <span>The items service is down. Try again in a minute.</span>
             </FetchErrorContent>

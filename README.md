@@ -368,7 +368,7 @@ every query, not only grids, also consider EF Core query filters.
 | `CellHref` | `Func<TKey, string, string?>` | row key and column key to an address: the cell becomes a link, which opens in a new tab with Ctrl or a middle click and doesn't raise `OnCellClick` |
 | `InitialHiddenColumnKeys` | `IReadOnlyCollection<string>?` | columns hidden when the grid starts, for example a choice you saved; read once |
 | `OnHiddenColumnKeysChanged` | `EventCallback<IReadOnlyCollection<string>>` | the hidden columns changed (in the Columns dialog or through `SetColumnVisible`), to save the choice |
-| `Title` | `string?` | shown at the left of the toolbar, and the table's name for screen readers (`"Table"` when not set) |
+| `Title` | `string?` | shown at the left of the toolbar, also while the first page loads, and the table's name for screen readers (`"Table"` when not set); on a toolbar under 56rem it gives way to the selection and Clear filters |
 | `OnFetchError` | `EventCallback<Exception>` | a fetch failed, for example to hand it to an error boundary |
 | `PrerenderedPageKey` | `string?` | a key unique among the grids on the page; the interactive grid starts from the page fetched while prerendering, so a page view queries and audits once |
 | `NoDataContent`, `AccessDeniedContent`, `FetchErrorContent`, `PrerenderContent` | `RenderFragment` | replace the built-in states |
@@ -401,7 +401,7 @@ reported as an error.
 | `NoDataAvailableTitle`, `AccessDeniedTitle`, `FetchErrorTitle` | built-in texts | state texts |
 | `FetchWhilePrerendering` | `true` | `false` shows a placeholder while prerendering and fetches once interactively |
 | `StretchColumns` | `null` | column key → weight; replaces the model's `[GridStretch]` marks for this grid (assign a new dictionary to change it) |
-| `FillWidth` | `true` | fill the parent's width; `false` shrinks the grid to its columns, or to its toolbar (title, selection, buttons) when that is wider |
+| `FillWidth` | `true` | fill the parent's width; `false` shrinks the grid to its columns (without a `Title`, a toolbar wider than the columns widens it) |
 
 The header, the filter row and the pager sit on a `--theme-table-header` band with `--theme-on-table-header` text, and
 every line is `--theme-table-border`. These are the theme's table tokens, shared with `MaviInMemoryTable` and
