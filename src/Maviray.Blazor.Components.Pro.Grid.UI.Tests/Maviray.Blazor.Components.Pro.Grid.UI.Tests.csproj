@@ -24,4 +24,9 @@
     <ProjectReference Include="..\Maviray.Blazor.Components.Pro.Grid.UI\Maviray.Blazor.Components.Pro.Grid.UI.csproj" />
   </ItemGroup>
 
+  <!-- The grid's theme stylesheet, read by Fixtures/ThemeColors to resolve the colours the grid's classes name. -->
+  <ItemGroup>
+    <None Include="..\Maviray.Blazor.Components.Pro.Grid.UI\wwwroot\css\maviray.material.theme.css" Link="Assets\maviray.material.theme.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

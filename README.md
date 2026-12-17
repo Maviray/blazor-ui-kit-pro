@@ -121,7 +121,8 @@ builder.Services.AddMaviGrid()
 <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
 ```
 
-The theme's fonts aren't bundled. Load Lato, Montserrat, Oswald and Roboto Serif, for example from Google Fonts.
+The theme's fonts aren't bundled. Load Inter (weights 400 to 700), Montserrat, Oswald and Roboto Serif, for example from
+Google Fonts.
 
 The grid draws its own icons. The icons of row actions are CSS classes that you choose: the examples here use
 LineIcons 5, so add `<link rel="stylesheet" href="https://cdn.lineicons.com/5.0/lineicons.css" />` if you use them too.
@@ -401,6 +402,11 @@ reported as an error.
 | `FetchWhilePrerendering` | `true` | `false` shows a placeholder while prerendering and fetches once interactively |
 | `StretchColumns` | `null` | column key → weight; replaces the model's `[GridStretch]` marks for this grid (assign a new dictionary to change it) |
 | `FillWidth` | `true` | fill the parent's width; `false` shrinks the grid to its columns |
+
+The header, the filter row and the pager sit on a `--theme-table-header` band with `--theme-on-table-header` text, and
+every line is `--theme-table-border`. These are the theme's table tokens, shared with `MaviInMemoryTable` and
+`MaviCssGridTable`: override them on `:root` to restyle all three. The toolbar above the header is a slightly darker
+shade of the band, so it follows an override of the band.
 
 **`GridDataFactoryOptions`**, set with `AddMaviGrid(o => …)`:
 

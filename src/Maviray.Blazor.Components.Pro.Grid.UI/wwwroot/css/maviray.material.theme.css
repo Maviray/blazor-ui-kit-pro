@@ -1,6 +1,7 @@
 ﻿@import "tailwindcss";
 
 @theme {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Tailwind 4.1 default, kept so 4.3 does not change page text */
     --header-height: 0px;
     --footer-height: 0px;
     /* Screen sizes */
@@ -14,7 +15,7 @@
     --mui-shadows-4: 0px 2px 4px -1px rgba(0,0,0,0.2), 0px 4px 5px 0px rgba(0,0,0,0.14), 0px 1px 10px 0px rgba(0,0,0,0.12);
     --mui-shadows-8: 0px 5px 5px -3px rgba(0,0,0,0.2), 0px 8px 10px 1px rgba(0,0,0,0.14), 0px 3px 14px 2px rgba(0,0,0,0.12);
     /* Semantic font variables */
-    --font-ui: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif; /* Body text, buttons, forms, general UI */
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* Body text, buttons, forms, general UI */
     --font-heading: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif; /* Page titles, section headings (h1-h3) */
     --font-display: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif; /* Hero text, large promotional content */
     --font-serif: "Roboto Serif", Georgia, "Times New Roman", serif; /* Editorial content, quotes, accent text */
@@ -151,73 +152,99 @@
     --theme-dark-eight: #333333;
     --theme-dark-nine: #1A1A1A;
     --theme-dark-ten: #000000;
-    --animate-mavi-swing-rotate: mavi-swing-rotate 1.35s linear infinite;
-}
-
-@keyframes mavi-spinner-pulse {
-    0%, 80%, 100% {
-        opacity: 0.25; /* light */
-    }
-
-    40%, 60% {
-        opacity: 1; /* dark */
-    }
-}
-
-@keyframes mavi-loader-equalizer {
-    0%, 100% {
-        transform: scaleY(0.35);
-        opacity: 0.65;
-    }
-
-    50% {
-        transform: scaleY(1.0);
-        opacity: 1.0;
-    }
-}
-
-@keyframes mavi-loader-grid {
-    0%, 100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-}
-
-@keyframes mavi-spinner-start-rotate {
-    0% {
-        opacity: 1;
-    }
-
-    100% {
-        opacity: 0;
-    }
-}
-
-@keyframes mavi-spinner-roller {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
+    /* Role tokens: fill, fill-hover, on-fill, text on white, tonal background, text on tonal */
+    /* Default roles */
+    --theme-default-fill: var(--theme-default-nine);
+    --theme-default-fill-hover: var(--theme-default-ten);
+    --theme-on-default: var(--color-white);
+    --theme-default-text: var(--theme-default-nine);
+    --theme-default-tonal: var(--theme-default-one);
+    --theme-on-default-tonal: var(--theme-default-ten);
+    /* Primary roles */
+    --theme-primary-fill: var(--theme-primary-eight);
+    --theme-primary-fill-hover: var(--theme-primary-nine);
+    --theme-on-primary: var(--color-white);
+    --theme-primary-text: var(--theme-primary-eight);
+    --theme-primary-tonal: var(--theme-primary-one);
+    --theme-on-primary-tonal: var(--theme-primary-ten);
+    /* Secondary roles */
+    --theme-secondary-fill: var(--theme-secondary-eight);
+    --theme-secondary-fill-hover: var(--theme-secondary-nine);
+    --theme-on-secondary: var(--color-white);
+    --theme-secondary-text: var(--theme-secondary-eight);
+    --theme-secondary-tonal: var(--theme-secondary-one);
+    --theme-on-secondary-tonal: var(--theme-secondary-ten);
+    /* Tertiary roles */
+    --theme-tertiary-fill: var(--theme-tertiary-six);
+    --theme-tertiary-fill-hover: var(--theme-tertiary-seven);
+    --theme-on-tertiary: var(--color-white);
+    --theme-tertiary-text: var(--theme-tertiary-six);
+    --theme-tertiary-tonal: var(--theme-tertiary-one);
+    --theme-on-tertiary-tonal: var(--theme-tertiary-ten);
+    /* Accent roles */
+    --theme-accent-fill: var(--theme-accent-eight);
+    --theme-accent-fill-hover: var(--theme-accent-nine);
+    --theme-on-accent: var(--theme-dark-nine);
+    --theme-accent-text: #7A4F00;
+    --theme-accent-tonal: var(--theme-accent-one);
+    --theme-on-accent-tonal: var(--theme-accent-text);
+    /* Highlight roles */
+    --theme-highlight-fill: var(--theme-highlight-eight);
+    --theme-highlight-fill-hover: var(--theme-highlight-nine);
+    --theme-on-highlight: var(--color-white);
+    --theme-highlight-text: var(--theme-highlight-eight);
+    --theme-highlight-tonal: var(--theme-highlight-one);
+    --theme-on-highlight-tonal: var(--theme-highlight-ten);
+    /* Success roles */
+    --theme-success-fill: var(--theme-success-nine);
+    --theme-success-fill-hover: var(--theme-success-ten);
+    --theme-on-success: var(--color-white);
+    --theme-success-text: var(--theme-success-nine);
+    --theme-success-tonal: var(--theme-success-one);
+    --theme-on-success-tonal: var(--theme-success-ten);
+    /* Info roles */
+    --theme-info-fill: var(--theme-info-nine);
+    --theme-info-fill-hover: var(--theme-info-ten);
+    --theme-on-info: var(--color-white);
+    --theme-info-text: var(--theme-info-nine);
+    --theme-info-tonal: var(--theme-info-one);
+    --theme-on-info-tonal: var(--theme-info-ten);
+    /* Warning roles */
+    --theme-warning-fill: var(--theme-warning-six);
+    --theme-warning-fill-hover: var(--theme-warning-seven);
+    --theme-on-warning: var(--theme-dark-nine);
+    --theme-warning-text: #8A3A00;
+    --theme-warning-tonal: var(--theme-warning-one);
+    --theme-on-warning-tonal: var(--theme-warning-text);
+    /* Alert roles */
+    --theme-alert-fill: var(--theme-alert-eight);
+    --theme-alert-fill-hover: var(--theme-alert-nine);
+    --theme-on-alert: var(--color-white);
+    --theme-alert-text: var(--theme-alert-nine);
+    --theme-alert-tonal: var(--theme-alert-one);
+    --theme-on-alert-tonal: var(--theme-alert-ten);
+    /* Light roles */
+    --theme-light-fill: var(--theme-light-three);
+    --theme-light-fill-hover: var(--theme-light-four);
+    --theme-on-light: var(--theme-dark-nine);
+    --theme-light-text: var(--theme-default-nine);
+    --theme-light-tonal: var(--theme-light-one);
+    --theme-on-light-tonal: var(--theme-light-ten);
+    /* Dark roles */
+    --theme-dark-fill: var(--theme-dark-eight);
+    --theme-dark-fill-hover: var(--theme-dark-nine);
+    --theme-on-dark: var(--color-white);
+    --theme-dark-text: var(--theme-dark-nine);
+    --theme-dark-tonal: var(--theme-dark-one);
+    --theme-on-dark-tonal: var(--theme-dark-nine);
+    /* Table roles: the background of a table's header and footer, the text on it, and the table's lines */
+    --theme-table-header: #F7F7F5;
+    --theme-on-table-header: #59636E;
+    --theme-table-border: #D8DEE4;
 }
 
 @keyframes mavi-skeleton-wave {
     100% {
         transform: translateX(100%);
-    }
-}
-
-@keyframes mavi-swing-rotate {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
     }
 }
