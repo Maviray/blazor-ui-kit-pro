@@ -190,6 +190,12 @@ private readonly MaviGridParameters _parameters = new()
 `MaxHeight = "32rem"` keeps the header row on screen while the rows scroll. `Title` on `<MaviGrid>` names the table for
 screen readers.
 
+The header (filter row included) and the pager sit on a band: a `--theme-table-header` (`#F7F7F5`) background with
+`--theme-on-table-header` (`#59636E`) text. Column titles are small, uppercase and letter-spaced. The outline and the
+lines under the titles, under the filters, between rows and above the pager are `--theme-table-border` (`#D8DEE4`).
+They are the theme's table tokens, which `MaviInMemoryTable` and `MaviCssGridTable` use too: override the three on
+`:root` to restyle the grid and those tables alike.
+
 ## Column widths
 
 The grid fills its parent's width. Columns keep their width (up to 200px, more if the content needs it) unless they
